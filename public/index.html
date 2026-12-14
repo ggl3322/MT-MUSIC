@@ -107,6 +107,19 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
     <div class="scroll" id="listBody"></div>
   </section>
 
+  <section class="page" id="page-settings">
+    <div class="back" id="settingsBack">‹ 返回</div>
+    <div class="mtitle" style="margin-top:10px">设置</div>
+    <div class="menu">
+      <div class="mrow glass"><div class="t"><b>网易云账号</b><span id="accountState">未登录，歌单无法同步</span></div></div>
+      <div class="mrow glass" id="loginRow"><div class="t"><b id="loginBtnText">扫码登录</b><span>用网易云 App 扫一扫，同步我喜欢的音乐和歌单</span></div><div class="arr">›</div></div>
+    </div>
+    <div id="qrBox" style="display:none;text-align:center;margin-top:28px">
+      <img id="qrImg" alt="" style="width:220px;height:220px;border-radius:20px;background:#fff;padding:10px">
+      <p id="qrHint" style="margin-top:16px;font-size:14px;color:rgba(255,255,255,.78)">用网易云 App 扫码并确认</p>
+    </div>
+  </section>
+
   <section class="page" id="page-search">
     <div class="mtitle">搜索</div>
     <div class="searchwrap">
@@ -137,6 +150,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 <audio id="audio"></audio>
 <script>
 const $ = id => document.getElementById(id);
+function api(path){ const c = localStorage.getItem('mt-cookie'); return fetch(path, c ? {headers:{'x-netease-cookie':c}} : undefined); }
 const audio = $('audio');
 let queue = [], qIndex = -1, current = null, lyricLines = [], playlistsData = null;
 
@@ -145,7 +159,7 @@ function fmt(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function showPage(name){
-  for(const p of ['home','mine','list','search']) $('page-'+p).classList.toggle('on', p===name);
+  for(const p of ['home','mine','list','search','settings']) $('page-'+p).classList.toggle('on', p===name);
   $('tabHome').classList.toggle('on', name==='home');
   $('tabMine').classList.toggle('on', name==='mine');
 }
@@ -173,7 +187,7 @@ async function playSong(song, list, index){
   if(list){ queue = list; qIndex = index; }
   setSongUI(song);
   showPage('home');
-  const res = await fetch('/api/song/url?id='+song.id).then(r=>r.json()).catch(()=>null);
+  const res = await api('/api/song/url?id='+song.id).then(r=>r.json()).catch(()=>null);
   if(!res?.url){ toast('这首歌暂时播不了，换一首试试'); return; }
   audio.src = res.url.replace(/^http:/,'https:');
   audio.play().catch(()=>toast('播放失败，点一下播放键'));
@@ -217,7 +231,7 @@ $('miniCover').onclick = () => toggleLyric(false);
 
 async function loadLyric(id){
   lyricLines = []; $('lyrics').innerHTML = '';
-  const data = await fetch('/api/lyric?id='+id).then(r=>r.json()).catch(()=>null);
+  const data = await api('/api/lyric?id='+id).then(r=>r.json()).catch(()=>null);
   const raw = data?.lyric ?? '';
   for(const line of raw.split('\n')){
     const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
@@ -243,7 +257,7 @@ let hotLoaded = false;
 async function loadHot(){
   if(hotLoaded) return;
   $('searchBody').innerHTML = '<div class="hottitle">热搜榜</div>';
-  const data = await fetch('/api/hot').then(r=>r.json()).catch(()=>null);
+  const data = await api('/api/hot').then(r=>r.json()).catch(()=>null);
   const hot = data?.hot ?? [];
   $('searchBody').innerHTML = '<div class="hottitle">热搜榜</div>' + hot.map((h,i)=>`
     <div class="hrow ${i<3?'top':''}" data-word="${esc(h.word)}">
@@ -264,7 +278,7 @@ $('searchInput').oninput = e => {
   searchTimer = setTimeout(()=>doSearch(q), 350);
 };
 async function doSearch(q){
-  const data = await fetch('/api/search?q='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null);
+  const data = await api('/api/search?q='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null);
   const songs = data?.songs ?? [];
   $('searchBody').innerHTML = songs.length ? songs.map((s,i)=>`
     <div class="srow" data-i="${i}">
@@ -278,7 +292,7 @@ async function doSearch(q){
 // 我的 / 歌单
 async function loadPlaylists(){
   if(playlistsData) return playlistsData;
-  playlistsData = await fetch('/api/playlists').then(r=>r.json()).catch(()=>null);
+  playlistsData = await api('/api/playlists').then(r=>r.json()).catch(()=>null);
   if(playlistsData?.liked) $('likedCount').textContent = playlistsData.liked.trackCount + ' 首';
   if(playlistsData?.playlists) $('playlistCount').textContent = playlistsData.playlists.length + ' 个歌单';
   return playlistsData;
@@ -287,7 +301,7 @@ async function openPlaylist(playlist, title){
   $('listTitle').textContent = title;
   $('listBody').innerHTML = '<div class="hottitle">加载中</div>';
   showPage('list');
-  const data = await fetch('/api/playlist?id='+playlist.id).then(r=>r.json()).catch(()=>null);
+  const data = await api('/api/playlist?id='+playlist.id).then(r=>r.json()).catch(()=>null);
   const tracks = data?.tracks ?? [];
   $('listBody').innerHTML = tracks.map((s,i)=>`
     <div class="srow" data-i="${i}">
@@ -314,7 +328,37 @@ $('rowPlaylists').onclick = async () => {
   showPage('list');
   document.querySelectorAll('#listBody .srow').forEach(row => row.onclick = () => openPlaylist(list[+row.dataset.i], list[+row.dataset.i].name));
 };
-$('rowSettings').onclick = () => toast('设置下一步再定');
+$('rowSettings').onclick = () => { showPage('settings'); refreshAccountState(); };
+$('settingsBack').onclick = () => showPage('mine');
+async function refreshAccountState(){
+  const data = await api('/api/playlists').then(r=>r.json()).catch(()=>null);
+  if(data?.loggedIn){ playlistsData = data; $('accountState').textContent = '已登录：' + data.nickname; $('loginBtnText').textContent = '重新扫码登录'; }
+  else { $('accountState').textContent = '未登录，歌单无法同步'; }
+}
+let qrTimer = null;
+$('loginRow').onclick = async () => {
+  clearInterval(qrTimer);
+  $('qrBox').style.display = 'block';
+  $('qrHint').textContent = '正在生成二维码';
+  const data = await api('/api/login/key').then(r=>r.json()).catch(()=>null);
+  if(!data?.key){ $('qrHint').textContent = '二维码生成失败，再点一次'; return; }
+  $('qrImg').src = data.qr;
+  $('qrHint').textContent = '用网易云 App 扫码并确认';
+  qrTimer = setInterval(async () => {
+    const check = await api('/api/login/check?key='+encodeURIComponent(data.key)).then(r=>r.json()).catch(()=>null);
+    if(!check) return;
+    if(check.code === 802) $('qrHint').textContent = '已扫码，在手机上点确认';
+    if(check.code === 800){ clearInterval(qrTimer); $('qrHint').textContent = '二维码过期了，再点一次扫码登录'; }
+    if(check.code === 803){
+      clearInterval(qrTimer);
+      if(check.cookie) localStorage.setItem('mt-cookie', check.cookie);
+      playlistsData = null;
+      $('qrBox').style.display = 'none';
+      toast('登录成功，歌单已同步');
+      refreshAccountState(); loadPlaylists();
+    }
+  }, 2000);
+};
 
 // 打开时停在上次退出那首歌
 (async () => {
@@ -326,7 +370,7 @@ $('rowSettings').onclick = () => toast('设置下一步再定');
   } catch {}
   const data = await loadPlaylists();
   if(data?.liked){
-    const tracks = await fetch('/api/playlist?id='+data.liked.id).then(r=>r.json()).then(d=>d.tracks??[]).catch(()=>[]);
+    const tracks = await api('/api/playlist?id='+data.liked.id).then(r=>r.json()).then(d=>d.tracks??[]).catch(()=>[]);
     if(tracks.length){ queue = tracks; qIndex = 0; setSongUI(tracks[0]); }
   }
 })();

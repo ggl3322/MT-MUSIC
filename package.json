@@ -4,5 +4,10 @@
   "private": true,
   "type": "module",
   "description": "MT Music by hlll — self-built music player",
-  "scripts": { "dev": "node server/index.js" }
+  "scripts": {
+    "dev": "node server/index.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
 }

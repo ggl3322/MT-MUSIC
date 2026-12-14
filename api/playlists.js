@@ -1,7 +1,7 @@
 import { accountInfo, userPlaylists } from '../lib/netease.js';
 import { getCookie } from '../lib/cookie.js';
 export default async (req, res) => {
-  const cookie = getCookie();
+  const cookie = getCookie(req);
   const profile = await accountInfo(cookie);
   if (!profile) return res.json({ loggedIn: false, liked: null, playlists: [] });
   const all = await userPlaylists(profile.userId, cookie);
