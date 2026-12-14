@@ -425,7 +425,11 @@ $('loginRow').onclick = async () => {
   clearInterval(qrTimer);
   $('qrBox').style.display = 'block';
   $('qrHint').textContent = '正在生成二维码';
-  const data = await api('/api/login/key').then(r=>r.json()).catch(()=>null);
+  let data = null;
+  for(let attempt=0; attempt<3 && !data?.key; attempt++){
+    data = await api('/api/login/key?t='+Date.now()).then(r=>r.json()).catch(()=>null);
+    if(!data?.key) await new Promise(r=>setTimeout(r,800));
+  }
   if(!data?.key){ $('qrHint').textContent = '二维码生成失败，再点一次'; return; }
   $('qrImg').src = data.qr;
   $('qrHint').textContent = '用网易云 App 扫码并确认';
