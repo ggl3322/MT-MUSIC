@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ne from '../lib/netease.js';
+import QRCode from 'qrcode';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(dir, '..', 'public');
 const cookiePath = path.join(dir, '.cookie');
-const cookie = () => fs.existsSync(cookiePath) ? fs.readFileSync(cookiePath, 'utf8') : '';
+const cookie = (req) => req?.headers?.['x-netease-cookie'] || (fs.existsSync(cookiePath) ? fs.readFileSync(cookiePath, 'utf8') : '');
 
 let hotCache = { at: 0, data: null };
 async function hotWithCovers() {
@@ -38,21 +39,29 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/song/url') {
       const id = url.searchParams.get('id');
       const data = await ne.eapiRequest('/api/song/enhance/player/url/v1',
-        { ids: JSON.stringify([Number(id)]), level: url.searchParams.get('level') ?? 'standard', encodeType: 'aac' }, cookie());
+        { ids: JSON.stringify([Number(id)]), level: url.searchParams.get('level') ?? 'standard', encodeType: 'aac' }, cookie(req));
       const item = data?.data?.[0] ?? {};
       return sendJson(res, { url: item.url ?? null, br: item.br ?? 0, freeTrial: !!item.freeTrialInfo });
     }
+    if (url.pathname === '/api/login/key') {
+      const key = await ne.qrLoginKey();
+      const qr = await QRCode.toDataURL(`https://music.163.com/login?codekey=${key}`, { width: 320, margin: 2 });
+      return sendJson(res, { key, qr });
+    }
+    if (url.pathname === '/api/login/check') {
+      return sendJson(res, await ne.qrLoginCheck(url.searchParams.get('key')));
+    }
     if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
     if (url.pathname === '/api/playlists') {
-      const profile = await ne.accountInfo(cookie());
+      const profile = await ne.accountInfo(cookie(req));
       if (!profile) return sendJson(res, { loggedIn: false, liked: null, playlists: [] });
-      const all = await ne.userPlaylists(profile.userId, cookie());
+      const all = await ne.userPlaylists(profile.userId, cookie(req));
       const liked = all.find(p => p.specialType === 5) ?? null;
       return sendJson(res, { loggedIn: true, nickname: profile.nickname, liked,
         playlists: all.filter(p => p !== liked) });
     }
     if (url.pathname === '/api/playlist') {
-      return sendJson(res, { tracks: await ne.playlistTracks(url.searchParams.get('id'), cookie()) });
+      return sendJson(res, { tracks: await ne.playlistTracks(url.searchParams.get('id'), cookie(req)) });
     }
     // 静态文件
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
