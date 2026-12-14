@@ -1,0 +1,4 @@
+server/.cookie
+.venv/
+node_modules/
+login-qr.png

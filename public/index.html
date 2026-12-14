@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MT Music</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:#141014;overflow:hidden}
+#bg{position:fixed;inset:-80px;background-size:cover;background-position:center;filter:blur(64px) saturate(1.45) brightness(.8);transition:background-image .8s}
+#veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.44))}
+#app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:26px 24px calc(18px + env(safe-area-inset-bottom))}
+.glass{background:rgba(255,255,255,.15);backdrop-filter:blur(38px) saturate(1.45);-webkit-backdrop-filter:blur(38px) saturate(1.45);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 36px rgba(0,0,0,.26)}
+.top{display:flex;align-items:flex-start;justify-content:space-between;flex:none}
+.brand{font-size:23px;font-weight:800;letter-spacing:.4px;line-height:1.05}
+.brand small{display:block;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);letter-spacing:.6px;margin-top:3px}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer}
+.page{flex:1;display:none;flex-direction:column;min-height:0}
+.page.on{display:flex}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.hero img.cover{width:min(292px,78vw);aspect-ratio:1;object-fit:cover;border-radius:20px;box-shadow:0 28px 70px rgba(0,0,0,.55);cursor:pointer}
+.hero h1{margin-top:28px;font-size:27px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero p{margin-top:7px;font-size:15px;color:rgba(255,255,255,.76)}
+.mini{display:flex;align-items:center;gap:14px;text-align:left;width:100%}
+.mini img{width:58px;height:58px;border-radius:12px;object-fit:cover;cursor:pointer}
+.mini b{display:block;font-size:18px}.mini span{display:block;margin-top:3px;font-size:13.5px;color:rgba(255,255,255,.74)}
+#lyrics{margin-top:26px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:17px;padding:12px 0 40px}
+#lyrics::-webkit-scrollbar{display:none}
+#lyrics p{font-size:17px;line-height:1.5;color:rgba(255,255,255,.48);font-weight:500;transition:all .3s}
+#lyrics p.on{font-size:21px;color:#fff;font-weight:700}
+.progress{flex:none;margin-top:18px}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;cursor:pointer}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:rgba(255,255,255,.9)}
+.times{display:flex;justify-content:space-between;margin-top:9px;font-size:12.5px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.dock{flex:none;margin-top:18px;border-radius:34px;padding:14px 26px;display:flex;align-items:center;justify-content:space-between}
+.btn{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;display:grid;place-items:center;cursor:pointer}
+.btn.play{width:66px;height:66px;background:rgba(255,255,255,.2)}
+.tabs{flex:none;margin-top:14px;border-radius:99px;display:flex;padding:7px}
+.tab{flex:1;text-align:center;padding:10px 0;border-radius:99px;font-size:14px;color:rgba(255,255,255,.78);cursor:pointer}
+.tab.on{background:rgba(255,255,255,.22);color:#fff;font-weight:700}
+.mtitle{font-size:30px;font-weight:800;margin:26px 0 18px}
+.menu{display:flex;flex-direction:column;gap:14px}
+.mrow{display:flex;align-items:center;gap:14px;padding:19px 20px;border-radius:24px;cursor:pointer}
+.mrow .t{flex:1}.mrow b{display:block;font-size:17px;font-weight:600}
+.mrow span{display:block;margin-top:3px;font-size:13px;color:rgba(255,255,255,.66)}
+.mrow .arr{color:rgba(255,255,255,.55);font-size:20px}
+.searchwrap{display:flex;align-items:center;gap:14px}
+.searchbar{flex:1;display:flex;align-items:center;gap:12px;border-radius:99px;padding:15px 20px}
+.searchbar input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:16px;font-family:inherit}
+.searchbar input::placeholder{color:rgba(255,255,255,.55)}
+.cancel{font-size:15px;cursor:pointer;flex:none}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;min-height:0;padding-bottom:10px}
+.scroll::-webkit-scrollbar{display:none}
+.hottitle{font-size:15px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.85);margin:20px 6px 10px}
+.hrow,.srow{display:flex;align-items:center;gap:14px;padding:11px 6px;cursor:pointer;border-radius:16px}
+.hrow:active,.srow:active{background:rgba(255,255,255,.1)}
+.rank{width:26px;text-align:center;font-size:17px;font-weight:800;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums;flex:none}
+.hrow.top .rank{color:#fff}
+.hrow img,.srow img{width:48px;height:48px;border-radius:11px;object-fit:cover;flex:none}
+.srow img{width:52px;height:52px;border-radius:12px}
+.hrow .t,.srow .t{flex:1;min-width:0}
+.hrow b,.srow b{display:block;font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .t span,.srow .t span{display:block;margin-top:3px;font-size:13px;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dur{font-size:12.5px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
+.back{font-size:15px;color:rgba(255,255,255,.9);cursor:pointer;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(20,16,20,.82);padding:11px 20px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="veil"></div>
+<div id="app">
+  <div class="top">
+    <div class="brand">MT Music<small>By：hlll</small></div>
+    <div class="iconbtn glass" id="searchBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div>
+  </div>
+
+  <section class="page on" id="page-home">
+    <div class="hero" id="coverView">
+      <img class="cover" id="coverImg" alt="">
+      <h1 id="songName">MT Music</h1>
+      <p id="songMeta">点搜索，找一首歌开始</p>
+    </div>
+    <div class="hero" id="lyricView" style="display:none;justify-content:flex-start;text-align:left;align-items:stretch;padding-top:26px">
+      <div class="mini">
+        <img id="miniCover" alt="">
+        <div><b id="miniName"></b><span id="miniMeta"></span></div>
+      </div>
+      <div id="lyrics"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-mine">
+    <div class="mtitle">我的</div>
+    <div class="menu">
+      <div class="mrow glass" id="rowLiked"><div class="t"><b>我喜欢的音乐</b><span id="likedCount">喜欢的歌曲都在这里</span></div><div class="arr">›</div></div>
+      <div class="mrow glass" id="rowPlaylists"><div class="t"><b>我的歌单</b><span id="playlistCount">创建与收藏的歌单</span></div><div class="arr">›</div></div>
+      <div class="mrow glass" id="rowSettings"><div class="t"><b>设置</b><span>音质、账号与关于</span></div><div class="arr">›</div></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-list">
+    <div class="back" id="listBack">‹ 返回</div>
+    <div class="mtitle" id="listTitle" style="margin-top:10px"></div>
+    <div class="scroll" id="listBody"></div>
+  </section>
+
+  <section class="page" id="page-search">
+    <div class="mtitle">搜索</div>
+    <div class="searchwrap">
+      <div class="searchbar glass">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="searchInput" placeholder="歌曲、歌手、专辑" autocomplete="off">
+      </div>
+      <div class="cancel" id="searchCancel">取消</div>
+    </div>
+    <div class="scroll" id="searchBody"></div>
+  </section>
+
+  <div class="progress">
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="times"><span id="timeNow">0:00</span><span id="timeLeft">-0:00</span></div>
+  </div>
+  <div class="dock glass">
+    <button class="btn" id="prevBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button class="btn play" id="playBtn"><svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="btn" id="nextBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+  </div>
+  <div class="tabs glass">
+    <div class="tab on" id="tabHome">首页</div>
+    <div class="tab" id="tabMine">我的</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<audio id="audio"></audio>
+<script>
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+let queue = [], qIndex = -1, current = null, lyricLines = [], playlistsData = null;
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function fmt(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function showPage(name){
+  for(const p of ['home','mine','list','search']) $('page-'+p).classList.toggle('on', p===name);
+  $('tabHome').classList.toggle('on', name==='home');
+  $('tabMine').classList.toggle('on', name==='mine');
+}
+$('tabHome').onclick = () => showPage('home');
+$('tabMine').onclick = () => { showPage('mine'); loadPlaylists(); };
+$('searchBtn').onclick = () => { showPage('search'); loadHot(); setTimeout(()=>$('searchInput').focus(),50); };
+$('searchCancel').onclick = () => showPage('home');
+$('listBack').onclick = () => showPage('mine');
+
+function setSongUI(song){
+  current = song;
+  const cover = song.cover ? song.cover.replace(/^http:/,'https:') : '';
+  $('coverImg').src = cover; $('miniCover').src = cover;
+  $('bg').style.backgroundImage = cover ? `url("${cover}")` : 'none';
+  $('songName').textContent = song.name;
+  $('songMeta').textContent = [song.artists, song.album].filter(Boolean).join(' · ');
+  $('miniName').textContent = song.name;
+  $('miniMeta').textContent = [song.artists, song.album].filter(Boolean).join(' · ');
+  document.title = song.name + ' · MT Music';
+  localStorage.setItem('mt-last-song', JSON.stringify(song));
+  loadLyric(song.id);
+}
+
+async function playSong(song, list, index){
+  if(list){ queue = list; qIndex = index; }
+  setSongUI(song);
+  showPage('home');
+  const res = await fetch('/api/song/url?id='+song.id).then(r=>r.json()).catch(()=>null);
+  if(!res?.url){ toast('这首歌暂时播不了，换一首试试'); return; }
+  audio.src = res.url.replace(/^http:/,'https:');
+  audio.play().catch(()=>toast('播放失败，点一下播放键'));
+  localStorage.setItem('mt-queue', JSON.stringify({queue, qIndex}));
+}
+function step(delta){
+  if(!queue.length) return;
+  qIndex = (qIndex + delta + queue.length) % queue.length;
+  playSong(queue[qIndex]);
+}
+$('nextBtn').onclick = () => step(1);
+$('prevBtn').onclick = () => step(-1);
+$('playBtn').onclick = () => {
+  if(!audio.src){ if(current) playSong(current); return; }
+  audio.paused ? audio.play() : audio.pause();
+};
+audio.onplay = () => $('playIcon').innerHTML = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+audio.onpause = () => $('playIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+audio.onended = () => step(1);
+audio.ontimeupdate = () => {
+  const d = audio.duration || (current?.durationMs/1000) || 0;
+  $('barFill').style.width = d ? (audio.currentTime/d*100)+'%' : '0';
+  $('timeNow').textContent = fmt(audio.currentTime);
+  $('timeLeft').textContent = '-'+fmt(d-audio.currentTime);
+  syncLyric(audio.currentTime);
+  if(current) localStorage.setItem('mt-last-pos', audio.currentTime);
+};
+$('bar').onclick = e => {
+  const r = $('bar').getBoundingClientRect();
+  const d = audio.duration || 0;
+  if(d) audio.currentTime = d * (e.clientX-r.left)/r.width;
+};
+
+// 封面 <-> 歌词
+function toggleLyric(show){
+  $('coverView').style.display = show ? 'none' : 'flex';
+  $('lyricView').style.display = show ? 'flex' : 'none';
+}
+$('coverImg').onclick = () => toggleLyric(true);
+$('miniCover').onclick = () => toggleLyric(false);
+
+async function loadLyric(id){
+  lyricLines = []; $('lyrics').innerHTML = '';
+  const data = await fetch('/api/lyric?id='+id).then(r=>r.json()).catch(()=>null);
+  const raw = data?.lyric ?? '';
+  for(const line of raw.split('\n')){
+    const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+    if(m && m[3].trim()) lyricLines.push({ t: (+m[1])*60 + (+m[2]), text: m[3].trim() });
+  }
+  $('lyrics').innerHTML = lyricLines.length
+    ? lyricLines.map((l,i)=>`<p data-i="${i}">${esc(l.text)}</p>`).join('')
+    : '<p>暂无歌词</p>';
+}
+let lastLyricIndex = -1;
+function syncLyric(t){
+  let idx = -1;
+  for(let i=0;i<lyricLines.length;i++){ if(lyricLines[i].t<=t) idx=i; else break; }
+  if(idx===lastLyricIndex) return;
+  lastLyricIndex = idx;
+  document.querySelectorAll('#lyrics p').forEach(p=>p.classList.toggle('on', +p.dataset.i===idx));
+  const el = document.querySelector(`#lyrics p[data-i="${idx}"]`);
+  if(el) el.scrollIntoView({block:'center', behavior:'smooth'});
+}
+
+// 搜索
+let hotLoaded = false;
+async function loadHot(){
+  if(hotLoaded) return;
+  $('searchBody').innerHTML = '<div class="hottitle">热搜榜</div>';
+  const data = await fetch('/api/hot').then(r=>r.json()).catch(()=>null);
+  const hot = data?.hot ?? [];
+  $('searchBody').innerHTML = '<div class="hottitle">热搜榜</div>' + hot.map((h,i)=>`
+    <div class="hrow ${i<3?'top':''}" data-word="${esc(h.word)}">
+      <div class="rank">${i+1}</div>
+      <img src="${esc((h.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(h.word)}</b><span>${esc(h.artist)}</span></div>
+    </div>`).join('');
+  hotLoaded = true;
+  document.querySelectorAll('.hrow').forEach(row => row.onclick = () => {
+    $('searchInput').value = row.dataset.word; doSearch(row.dataset.word);
+  });
+}
+let searchTimer = null;
+$('searchInput').oninput = e => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if(!q){ hotLoaded=false; loadHot(); return; }
+  searchTimer = setTimeout(()=>doSearch(q), 350);
+};
+async function doSearch(q){
+  const data = await fetch('/api/search?q='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null);
+  const songs = data?.songs ?? [];
+  $('searchBody').innerHTML = songs.length ? songs.map((s,i)=>`
+    <div class="srow" data-i="${i}">
+      <img src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
+      <div class="dur">${fmt(s.durationMs/1000)}</div>
+    </div>`).join('') : '<div class="hottitle">没有找到</div>';
+  document.querySelectorAll('.srow').forEach(row => row.onclick = () => playSong(songs[+row.dataset.i], songs, +row.dataset.i));
+}
+
+// 我的 / 歌单
+async function loadPlaylists(){
+  if(playlistsData) return playlistsData;
+  playlistsData = await fetch('/api/playlists').then(r=>r.json()).catch(()=>null);
+  if(playlistsData?.liked) $('likedCount').textContent = playlistsData.liked.trackCount + ' 首';
+  if(playlistsData?.playlists) $('playlistCount').textContent = playlistsData.playlists.length + ' 个歌单';
+  return playlistsData;
+}
+async function openPlaylist(playlist, title){
+  $('listTitle').textContent = title;
+  $('listBody').innerHTML = '<div class="hottitle">加载中</div>';
+  showPage('list');
+  const data = await fetch('/api/playlist?id='+playlist.id).then(r=>r.json()).catch(()=>null);
+  const tracks = data?.tracks ?? [];
+  $('listBody').innerHTML = tracks.map((s,i)=>`
+    <div class="srow" data-i="${i}">
+      <img src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
+      <div class="dur">${fmt(s.durationMs/1000)}</div>
+    </div>`).join('') || '<div class="hottitle">空歌单</div>';
+  document.querySelectorAll('#listBody .srow').forEach(row => row.onclick = () => playSong(tracks[+row.dataset.i], tracks, +row.dataset.i));
+}
+$('rowLiked').onclick = async () => {
+  const data = await loadPlaylists();
+  if(data?.liked) openPlaylist(data.liked, '我喜欢的音乐'); else toast('还没有登录');
+};
+$('rowPlaylists').onclick = async () => {
+  const data = await loadPlaylists();
+  $('listTitle').textContent = '我的歌单';
+  const list = data?.playlists ?? [];
+  $('listBody').innerHTML = list.map((p,i)=>`
+    <div class="srow" data-i="${i}">
+      <img src="${esc((p.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(p.name)}</b><span>${p.trackCount} 首</span></div>
+      <div class="arr" style="color:rgba(255,255,255,.55)">›</div>
+    </div>`).join('') || '<div class="hottitle">还没有歌单</div>';
+  showPage('list');
+  document.querySelectorAll('#listBody .srow').forEach(row => row.onclick = () => openPlaylist(list[+row.dataset.i], list[+row.dataset.i].name));
+};
+$('rowSettings').onclick = () => toast('设置下一步再定');
+
+// 打开时停在上次退出那首歌
+(async () => {
+  try {
+    const savedQueue = JSON.parse(localStorage.getItem('mt-queue') ?? 'null');
+    if(savedQueue?.queue?.length){ queue = savedQueue.queue; qIndex = savedQueue.qIndex; }
+    const last = JSON.parse(localStorage.getItem('mt-last-song') ?? 'null');
+    if(last){ setSongUI(last); return; }
+  } catch {}
+  const data = await loadPlaylists();
+  if(data?.liked){
+    const tracks = await fetch('/api/playlist?id='+data.liked.id).then(r=>r.json()).then(d=>d.tracks??[]).catch(()=>[]);
+    if(tracks.length){ queue = tracks; qIndex = 0; setSongUI(tracks[0]); }
+  }
+})();
+</script>
+</body>
+</html>
