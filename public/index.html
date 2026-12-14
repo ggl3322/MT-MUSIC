@@ -201,7 +201,8 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 <audio id="audio"></audio>
 <script>
 const $ = id => document.getElementById(id);
-function api(path){ const c = localStorage.getItem('mt-cookie'); return fetch(path, c ? {headers:{'x-netease-cookie':c}} : undefined); }
+const API_BASE = (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost') ? 'https://mtzoey.xyz' : '';
+function api(path){ const c = localStorage.getItem('mt-cookie'); return fetch(API_BASE + path, c ? {headers:{'x-netease-cookie':c}} : undefined); }
 const audio = $('audio');
 let queue = [], qIndex = -1, current = null, lyricLines = [], playlistsData = null;
 
