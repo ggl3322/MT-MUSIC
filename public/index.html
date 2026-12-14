@@ -216,7 +216,19 @@ function showPage(name){
   $('tabMine').classList.toggle('on', name==='mine');
 }
 $('tabHome').onclick = () => showPage('home');
-$('tabMine').onclick = () => { showPage('mine'); loadPlaylists(); };
+$('tabMine').onclick = () => { showPage('mine'); async function keepAlive(){
+  const cookie = localStorage.getItem('mt-cookie');
+  if(!cookie) return;
+  const last = +(localStorage.getItem('mt-cookie-refresh') || 0);
+  if(Date.now() - last < 12*3600*1000) return;
+  const data = await api('/api/login/refresh').then(r=>r.json()).catch(()=>null);
+  if(data?.cookie){
+    localStorage.setItem('mt-cookie', data.cookie);
+    localStorage.setItem('mt-cookie-refresh', String(Date.now()));
+  }
+}
+keepAlive();
+loadPlaylists(); };
 $('searchBtn').onclick = () => { showPage('search'); loadHot(); setTimeout(()=>$('searchInput').focus(),50); };
 $('searchCancel').onclick = () => showPage('home');
 $('listBack').onclick = () => showPage('mine');

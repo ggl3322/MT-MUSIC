@@ -52,6 +52,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, await ne.qrLoginCheck(url.searchParams.get('key')));
     }
     if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
+    if (url.pathname === '/api/login/refresh') {
+      const cookie = req.headers['x-netease-cookie'] || savedCookie();
+      return sendJson(res, cookie ? await refreshLogin(cookie) : { code: 0, cookie: '' });
+    }
     if (url.pathname === '/api/playlists') {
       const profile = await ne.accountInfo(cookie(req));
       if (!profile) return sendJson(res, { loggedIn: false, liked: null, playlists: [] });
