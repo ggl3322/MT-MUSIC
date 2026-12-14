@@ -21,7 +21,10 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .page.on{display:flex}
 .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
 .hero img.cover{width:min(292px,78vw);aspect-ratio:1;object-fit:cover;border-radius:20px;box-shadow:0 28px 70px rgba(0,0,0,.55);cursor:pointer}
-.hero h1{margin-top:28px;font-size:27px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero h1{font-size:27px;font-weight:700;line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlewrap{position:relative;width:100%;margin-top:28px;padding:0 44px}
+#homeAdd{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:30px;height:30px}
+#homeAdd:active{transform:translateY(-50%) scale(.92)}
 .hero p{margin-top:7px;font-size:15px;color:rgba(255,255,255,.76)}
 .mini{display:flex;align-items:center;gap:14px;text-align:left;width:100%}
 .mini img{width:58px;height:58px;border-radius:12px;object-fit:cover;cursor:pointer}
@@ -139,8 +142,11 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
   <section class="page on" id="page-home">
     <div class="hero" id="coverView">
       <img class="cover" id="coverImg" alt="">
-      <h1 id="songName">MT Music</h1>
-      <p id="songMeta">点搜索，找一首歌开始</p>
+      <div class="titlewrap">
+        <h1 id="songName">MT Music</h1>
+        <p id="songMeta">点搜索，找一首歌开始</p>
+        <div class="addbtn" id="homeAdd" title="添加到歌单"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      </div>
     </div>
     <div class="hero" id="lyricView" style="display:none;justify-content:flex-start;text-align:left;align-items:stretch;padding-top:26px">
       <div class="mini">
@@ -386,6 +392,7 @@ async function openSheet(trackId, name){
 }
 function closeSheet(){ $('sheetMask').classList.remove('on'); $('sheet').classList.remove('on'); }
 $('sheetMask').onclick = closeSheet;
+$('homeAdd').onclick = () => { if(current) openSheet(current.id, current.name); else toast('先选一首歌'); };
 document.addEventListener('click', e => {
   const btn = e.target.closest('.addbtn');
   if(btn){ e.stopPropagation(); openSheet(+btn.dataset.add, btn.dataset.name); }
