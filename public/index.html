@@ -70,6 +70,9 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .back{font-size:15px;color:rgba(255,255,255,.9);cursor:pointer;margin-top:22px}
 .addbtn{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.85);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;transition:background .2s,transform .2s}
 .addbtn:hover{background:rgba(255,255,255,.22)}
+.srow .addbtn{width:30px;height:30px;opacity:0;pointer-events:none;transform:scale(.85);transition:opacity .22s,transform .22s,background .2s}
+.srow:hover .addbtn,.srow.show-add .addbtn{opacity:1;pointer-events:auto;transform:scale(1)}
+@media (hover:none){ .srow .addbtn{transition:opacity .22s,transform .22s} }
 .addbtn:active{transform:scale(.92)}
 #sheetMask{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
 #sheetMask.on{opacity:1;pointer-events:auto}
@@ -397,6 +400,24 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('.addbtn');
   if(btn){ e.stopPropagation(); openSheet(+btn.dataset.add, btn.dataset.name); }
 });
+// 手机长按歌曲行浮现＋钮
+let pressTimer = null, pressRow = null;
+document.addEventListener('pointerdown', e => {
+  const row = e.target.closest('#searchBody .srow, #listBody .srow');
+  if(!row || e.target.closest('.addbtn')) return;
+  pressRow = row;
+  pressTimer = setTimeout(() => {
+    document.querySelectorAll('.srow.show-add').forEach(r=>r.classList.remove('show-add'));
+    row.classList.add('show-add');
+    row.dataset.longpress = '1';
+    setTimeout(()=>delete row.dataset.longpress, 600);
+  }, 450);
+});
+for(const ev of ['pointerup','pointercancel','pointermove']) document.addEventListener(ev, () => clearTimeout(pressTimer));
+document.addEventListener('click', e => {
+  const row = e.target.closest('.srow');
+  if(row?.dataset.longpress){ e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 // 搜索
 let hotLoaded = false;
