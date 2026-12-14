@@ -154,6 +154,13 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
     <div class="mtitle" style="margin-top:10px">设置</div>
     <div class="menu">
       <div class="mrow glass"><div class="t"><b>网易云账号</b><span id="accountState">未登录，歌单无法同步</span></div></div>
+      <div class="mrow glass" id="qualityRow"><div class="t"><b>播放音质</b><span id="qualityState">标准</span></div><div class="arr">›</div></div>
+      <div id="qualityList" style="display:none;flex-direction:column;gap:10px"></div>
+      <div class="mrow glass" id="aboutRow"><div class="t"><b>关于</b><span>MT Music · By：hlll</span></div><div class="arr">›</div></div>
+      <div id="aboutBox" class="glass" style="display:none;border-radius:24px;padding:20px;line-height:1.9;font-size:14.5px;color:rgba(255,255,255,.85)">
+        MT Music<br>作者：hlll<br>自研音乐播放器，玻璃封面页，点封面看歌词。<br>
+        仓库：github.com/ggl3322/MT-MUSIC<br>版本：0.1.0
+      </div>
       <div class="mrow glass" id="loginRow"><div class="t"><b id="loginBtnText">扫码登录</b><span>用网易云 App 扫一扫，同步我喜欢的音乐和歌单</span></div><div class="arr">›</div></div>
     </div>
     <div id="qrBox" style="display:none;text-align:center;margin-top:28px">
@@ -229,7 +236,7 @@ async function playSong(song, list, index){
   if(list){ queue = list; qIndex = index; }
   setSongUI(song);
   showPage('home');
-  const res = await api('/api/song/url?id='+song.id).then(r=>r.json()).catch(()=>null);
+  const res = await api('/api/song/url?id='+song.id+'&level='+currentQuality()).then(r=>r.json()).catch(()=>null);
   if(!res?.url){ toast('这首歌暂时播不了，换一首试试'); return; }
   audio.src = res.url.replace(/^http:/,'https:');
   audio.play().catch(()=>toast('播放失败，点一下播放键'));
@@ -377,6 +384,39 @@ async function refreshAccountState(){
   if(data?.loggedIn){ playlistsData = data; $('accountState').textContent = '已登录：' + data.nickname; $('loginBtnText').textContent = '重新扫码登录'; }
   else { $('accountState').textContent = '未登录，歌单无法同步'; }
 }
+const QUALITIES = [
+  {level:'standard', name:'标准', desc:'约 128k，省流量'},
+  {level:'higher', name:'较高', desc:'约 192k'},
+  {level:'exhigh', name:'极高', desc:'约 320k'},
+  {level:'lossless', name:'无损', desc:'FLAC，需要会员歌曲支持'},
+  {level:'hires', name:'Hi-Res', desc:'高解析，需要会员歌曲支持'},
+];
+function currentQuality(){ return localStorage.getItem('mt-quality') || 'standard'; }
+function refreshQuality(){
+  const q = QUALITIES.find(x=>x.level===currentQuality()) ?? QUALITIES[0];
+  $('qualityState').textContent = q.name;
+  $('qualityList').innerHTML = QUALITIES.map(x=>`
+    <div class="mrow glass qopt" data-level="${x.level}" style="padding:15px 20px">
+      <div class="t"><b>${x.name}</b><span>${x.desc}</span></div>
+      <div class="arr">${x.level===currentQuality()?'✓':''}</div>
+    </div>`).join('');
+  document.querySelectorAll('.qopt').forEach(row => row.onclick = () => {
+    localStorage.setItem('mt-quality', row.dataset.level);
+    refreshQuality();
+    toast('音质已切换为' + (QUALITIES.find(x=>x.level===row.dataset.level)?.name ?? ''));
+  });
+}
+$('qualityRow').onclick = () => {
+  const list = $('qualityList');
+  const open = list.style.display !== 'flex';
+  list.style.display = open ? 'flex' : 'none';
+  if(open) refreshQuality();
+};
+$('aboutRow').onclick = () => {
+  const box = $('aboutBox');
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+};
+refreshQuality();
 let qrTimer = null;
 $('loginRow').onclick = async () => {
   clearInterval(qrTimer);
