@@ -65,6 +65,18 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .hrow .t span,.srow .t span{display:block;margin-top:3px;font-size:13px;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dur{font-size:12.5px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
 .back{font-size:15px;color:rgba(255,255,255,.9);cursor:pointer;margin-top:22px}
+.addbtn{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.85);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;transition:background .2s,transform .2s}
+.addbtn:hover{background:rgba(255,255,255,.22)}
+.addbtn:active{transform:scale(.92)}
+#sheetMask{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+#sheetMask.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:72dvh;display:flex;flex-direction:column;border-radius:28px 28px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transition:transform .35s cubic-bezier(.32,.72,.24,1);z-index:21}
+#sheet.on{transform:translate(-50%,0)}
+#sheet .grip{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.4);margin:0 auto 14px;flex:none}
+#sheet h3{font-size:17px;font-weight:700;margin-bottom:4px}
+#sheet .sub{font-size:13px;color:rgba(255,255,255,.65);margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheetList{overflow-y:auto;scrollbar-width:none}
+#sheetList::-webkit-scrollbar{display:none}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(20,16,20,.82);padding:11px 20px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1}
 
@@ -201,6 +213,13 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="sheetMask"></div>
+<div id="sheet" class="glass">
+  <div class="grip"></div>
+  <h3>添加到歌单</h3>
+  <div class="sub" id="sheetSong"></div>
+  <div id="sheetList"></div>
+</div>
 <audio id="audio"></audio>
 <script>
 const $ = id => document.getElementById(id);
@@ -344,6 +363,34 @@ function syncLyric(t){
   if(el && $('lyricView').offsetParent !== null) el.scrollIntoView({block:'center', behavior:'smooth'});
 }
 
+// 添加到歌单抽屉
+let sheetTrackId = null;
+async function openSheet(trackId, name){
+  sheetTrackId = trackId;
+  $('sheetSong').textContent = name;
+  $('sheetMask').classList.add('on'); $('sheet').classList.add('on');
+  $('sheetList').innerHTML = '<div class="hottitle">加载中</div>';
+  const data = await loadPlaylists();
+  const all = [...(data?.liked ? [{...data.liked, name:'我喜欢的音乐'}] : []), ...(data?.playlists ?? [])];
+  $('sheetList').innerHTML = all.length ? all.map(p=>`
+    <div class="srow" data-pid="${p.id}" data-pname="${esc(p.name)}">
+      <img loading="lazy" decoding="async" src="${esc((p.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(p.name)}</b><span>${p.trackCount} 首</span></div>
+    </div>`).join('') : '<div class="hottitle">还没有登录，先去设置扫码</div>';
+  document.querySelectorAll('#sheetList .srow').forEach(row => row.onclick = async () => {
+    const res = await api('/api/add?pid='+row.dataset.pid+'&id='+sheetTrackId).then(r=>r.json()).catch(()=>null);
+    closeSheet();
+    toast(res?.code===200 ? '已添加到「'+row.dataset.pname+'」' : (res?.message || '添加失败'));
+    if(res?.code===200) playlistsData = null;
+  });
+}
+function closeSheet(){ $('sheetMask').classList.remove('on'); $('sheet').classList.remove('on'); }
+$('sheetMask').onclick = closeSheet;
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.addbtn');
+  if(btn){ e.stopPropagation(); openSheet(+btn.dataset.add, btn.dataset.name); }
+});
+
 // 搜索
 let hotLoaded = false;
 async function loadHot(){
@@ -369,19 +416,46 @@ $('searchInput').oninput = e => {
   if(!q){ hotLoaded=false; loadHot(); return; }
   searchTimer = setTimeout(()=>doSearch(q), 350);
 };
+let searchQ = '', searchOffset = 0, searchLoading = false, searchDone = false, searchSongs = [];
 async function doSearch(q){
   const seq = ++searchSeq;
-  const data = await api('/api/search?q='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null);
+  searchQ = q; searchOffset = 0; searchDone = false; searchSongs = [];
+  const data = await api('/api/search?q='+encodeURIComponent(q)+'&offset=0').then(r=>r.json()).catch(()=>null);
   if(seq !== searchSeq) return;
   const songs = data?.songs ?? [];
+  searchSongs = songs; searchOffset = songs.length; searchDone = songs.length < 30;
   $('searchBody').innerHTML = songs.length ? songs.map((s,i)=>`
     <div class="srow" data-i="${i}">
       <img loading="lazy" decoding="async" src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
       <div class="dur">${fmt(s.durationMs/1000)}</div>
+      <div class="addbtn" data-add="${s.id}" data-name="${esc(s.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
     </div>`).join('') : '<div class="hottitle">没有找到</div>';
-  document.querySelectorAll('.srow').forEach(row => row.onclick = () => playSong(songs[+row.dataset.i], songs, +row.dataset.i));
+  document.querySelectorAll('#searchBody .srow').forEach(row => row.onclick = () => playSong(searchSongs[+row.dataset.i], searchSongs, +row.dataset.i));
 }
+$('searchBody').addEventListener('scroll', async () => {
+  const el = $('searchBody');
+  if(searchLoading || searchDone || !searchQ) return;
+  if(el.scrollTop + el.clientHeight < el.scrollHeight - 300) return;
+  searchLoading = true;
+  const data = await api('/api/search?q='+encodeURIComponent(searchQ)+'&offset='+searchOffset).then(r=>r.json()).catch(()=>null);
+  const more = data?.songs ?? [];
+  if(more.length){
+    const start = searchSongs.length;
+    searchSongs = searchSongs.concat(more);
+    searchOffset += more.length;
+    el.insertAdjacentHTML('beforeend', more.map((s,i)=>`
+    <div class="srow" data-i="${start+i}">
+      <img loading="lazy" decoding="async" src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
+      <div class="dur">${fmt(s.durationMs/1000)}</div>
+      <div class="addbtn" data-add="${s.id}" data-name="${esc(s.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+    </div>`).join(''));
+    document.querySelectorAll('#searchBody .srow').forEach(row => row.onclick = () => playSong(searchSongs[+row.dataset.i], searchSongs, +row.dataset.i));
+  }
+  if(more.length < 30) searchDone = true;
+  searchLoading = false;
+}, {passive:true});
 
 // 我的 / 歌单
 async function loadPlaylists(){
@@ -402,6 +476,7 @@ async function openPlaylist(playlist, title){
       <img loading="lazy" decoding="async" src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
       <div class="dur">${fmt(s.durationMs/1000)}</div>
+      <div class="addbtn" data-add="${s.id}" data-name="${esc(s.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
     </div>`).join('') || '<div class="hottitle">空歌单</div>';
   document.querySelectorAll('#listBody .srow').forEach(row => row.onclick = () => playSong(tracks[+row.dataset.i], tracks, +row.dataset.i));
 }

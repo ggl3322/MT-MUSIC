@@ -33,7 +33,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname === '/api/search') {
-      return sendJson(res, { songs: await ne.searchSongs(url.searchParams.get('q') ?? '', 30) });
+      return sendJson(res, { songs: await ne.searchSongs(url.searchParams.get('q') ?? '', 30, +(url.searchParams.get('offset') ?? 0)) });
     }
     if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers() });
     if (url.pathname === '/api/song/url') {
@@ -50,6 +50,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/login/check') {
       return sendJson(res, await ne.qrLoginCheck(url.searchParams.get('key')));
+    }
+    if (url.pathname === '/api/add') {
+      return sendJson(res, await ne.addToPlaylist(url.searchParams.get('pid'), +(url.searchParams.get('id')), cookie(req)));
     }
     if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
     if (url.pathname === '/api/login/refresh') {
