@@ -40,7 +40,9 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;cursor:pointer}
 .bar i{display:block;height:100%;width:100%;border-radius:99px;background:rgba(255,255,255,.9);transform:scaleX(0);transform-origin:left center}
 .times{display:flex;justify-content:space-between;margin-top:9px;font-size:12.5px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
-.dock{flex:none;margin-top:18px;border-radius:34px;padding:14px 26px;display:flex;align-items:center;justify-content:space-between}
+.dock{position:relative;flex:none;margin-top:18px;border-radius:34px;padding:14px 26px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+#dockHeart{position:absolute;left:36px;top:50%;transform:translateY(-50%) scale(.7);font-size:24px;color:#fff;opacity:0;pointer-events:none;text-shadow:0 4px 20px rgba(255,255,255,.55)}
+#playBtn{touch-action:none;position:relative;z-index:2}
 .btn{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;display:grid;place-items:center;cursor:pointer}
 .btn.play{width:66px;height:66px;background:rgba(255,255,255,.2)}
 .tabs{flex:none;margin-top:14px;border-radius:99px;display:flex;padding:7px}
@@ -217,7 +219,8 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
     <div class="bar" id="bar"><i id="barFill"></i></div>
     <div class="times"><span id="timeNow">0:00</span><span id="timeLeft">-0:00</span></div>
   </div>
-  <div class="dock glass">
+  <div class="dock glass" id="dock">
+    <div id="dockHeart">♥</div>
     <button class="btn" id="prevBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
     <button class="btn play" id="playBtn"><svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
     <button class="btn" id="nextBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
@@ -324,10 +327,55 @@ function step(delta){
 }
 $('nextBtn').onclick = () => step(1);
 $('prevBtn').onclick = () => step(-1);
+let suppressPlayClick = false;
 $('playBtn').onclick = () => {
+  if(suppressPlayClick){ suppressPlayClick = false; return; }
   if(!audio.src){ if(current) playSong(current); return; }
   audio.paused ? audio.play() : audio.pause();
 };
+// 按住播放键右滑到与下一首重合 = 添加到我喜欢的音乐
+(() => {
+  const btn = $('playBtn'), heart = $('dockHeart');
+  let startX = 0, dragging = false, target = 0, overlapped = false;
+  btn.addEventListener('pointerdown', e => {
+    const pr = btn.getBoundingClientRect(), nr = $('nextBtn').getBoundingClientRect();
+    target = (nr.left + nr.width/2) - (pr.left + pr.width/2);
+    startX = e.clientX; dragging = true; overlapped = false;
+    btn.setPointerCapture(e.pointerId);
+    btn.style.transition = 'none';
+  });
+  btn.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const dx = Math.max(0, Math.min(target, e.clientX - startX));
+    if(dx > 6) suppressPlayClick = true;
+    const p = target ? dx/target : 0;
+    btn.style.transform = `translateX(${dx}px) scale(${1 + p*0.08})`;
+    heart.style.opacity = p;
+    heart.style.transform = `translateY(-50%) scale(${0.7 + p*0.45})`;
+    if(p >= 1 && !overlapped){ overlapped = true; navigator.vibrate?.(30); }
+    if(p < 1) overlapped = false;
+  });
+  const end = async () => {
+    if(!dragging) return;
+    dragging = false;
+    btn.style.transition = 'transform .45s cubic-bezier(.34,1.56,.64,1)';
+    btn.style.transform = '';
+    heart.style.transition = 'opacity .3s';
+    heart.style.opacity = 0;
+    setTimeout(()=>{ heart.style.transition=''; }, 320);
+    if(overlapped && current){
+      const data = await loadPlaylists();
+      if(data?.liked){
+        const res = await api('/api/add?pid='+data.liked.id+'&id='+current.id).then(r=>r.json()).catch(()=>null);
+        toast(res?.code===200 ? '♥ 已添加到我喜欢的音乐' : (res?.message || '添加失败'));
+        if(res?.code===200) playlistsData = null;
+      } else toast('还没有登录');
+    }
+    overlapped = false;
+  };
+  btn.addEventListener('pointerup', end);
+  btn.addEventListener('pointercancel', end);
+})();
 audio.onplay = () => $('playIcon').innerHTML = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
 audio.onpause = () => $('playIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
 audio.onended = () => step(1);
