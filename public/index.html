@@ -67,6 +67,24 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .back{font-size:15px;color:rgba(255,255,255,.9);cursor:pointer;margin-top:22px}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(20,16,20,.82);padding:11px 20px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1}
+
+/* 桌面宽屏：封面左边，歌词右边，沉浸式 */
+@media (min-width: 900px){
+  #app{max-width:1180px;padding:34px 48px 26px}
+  #page-home.on{flex-direction:row;align-items:center;gap:64px}
+  #coverView{display:flex !important;flex:1}
+  #lyricView{display:flex !important;flex:1;height:100%;max-height:640px;padding-top:0 !important}
+  #lyricView .mini{display:none}
+  .hero img.cover{width:min(420px,38vw)}
+  .hero h1{font-size:34px}
+  .hero p{font-size:17px}
+  #lyrics{margin-top:0;justify-content:flex-start}
+  #lyrics p{font-size:19px}
+  #lyrics p.on{font-size:25px}
+  .progress,.dock,.tabs{width:min(760px,100%);margin-left:auto;margin-right:auto}
+  #page-mine,#page-list,#page-search,#page-settings{width:min(760px,100%);margin:0 auto}
+}
+.hero img.cover{background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.08))}
 </style>
 </head>
 <body>
