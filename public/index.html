@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MT Music</title>
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23241a22'/%3E%3Ctext x='50' y='63' font-size='38' font-weight='800' fill='white' text-anchor='middle' font-family='Arial'%3EMT%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:#141014;overflow:hidden}
-#bg{position:fixed;inset:-80px;background-size:cover;background-position:center;filter:blur(64px) saturate(1.45) brightness(.8);transition:background-image .8s}
+#bg{position:fixed;inset:-80px;background-size:cover;background-position:center;filter:blur(48px) saturate(1.4) brightness(.8);transform:translateZ(0);will-change:background-image;transition:background-image .8s}
 #veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.44))}
 #app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:26px 24px calc(18px + env(safe-area-inset-bottom))}
-.glass{background:rgba(255,255,255,.15);backdrop-filter:blur(38px) saturate(1.45);-webkit-backdrop-filter:blur(38px) saturate(1.45);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 36px rgba(0,0,0,.26)}
+.glass{background:rgba(255,255,255,.15);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 36px rgba(0,0,0,.26)}
 .top{display:flex;align-items:flex-start;justify-content:space-between;flex:none}
 .brand{font-size:23px;font-weight:800;letter-spacing:.4px;line-height:1.05}
 .brand small{display:block;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);letter-spacing:.6px;margin-top:3px}
@@ -28,11 +28,11 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 .mini b{display:block;font-size:18px}.mini span{display:block;margin-top:3px;font-size:13.5px;color:rgba(255,255,255,.74)}
 #lyrics{margin-top:26px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:17px;padding:12px 0 40px}
 #lyrics::-webkit-scrollbar{display:none}
-#lyrics p{font-size:17px;line-height:1.5;color:rgba(255,255,255,.48);font-weight:500;transition:all .3s}
-#lyrics p.on{font-size:21px;color:#fff;font-weight:700}
+#lyrics p{font-size:17px;line-height:1.5;color:rgba(255,255,255,.48);font-weight:500;transition:color .3s,transform .3s;transform-origin:left center}
+#lyrics p.on{color:#fff;font-weight:700;transform:scale(1.18)}
 .progress{flex:none;margin-top:18px}
 .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;cursor:pointer}
-.bar i{display:block;height:100%;width:0;border-radius:99px;background:rgba(255,255,255,.9)}
+.bar i{display:block;height:100%;width:100%;border-radius:99px;background:rgba(255,255,255,.9);transform:scaleX(0);transform-origin:left center}
 .times{display:flex;justify-content:space-between;margin-top:9px;font-size:12.5px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
 .dock{flex:none;margin-top:18px;border-radius:34px;padding:14px 26px;display:flex;align-items:center;justify-content:space-between}
 .btn{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -80,7 +80,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
   .hero p{font-size:17px}
   #lyrics{margin-top:0;justify-content:flex-start}
   #lyrics p{font-size:19px}
-  #lyrics p.on{font-size:25px}
+
   .progress,.dock,.tabs{width:min(760px,100%);margin-left:auto;margin-right:auto}
   #page-mine,#page-list,#page-search,#page-settings{width:min(760px,100%);margin:0 auto}
 }
@@ -98,7 +98,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
   .hero p{font-size:13px}
   #lyrics{margin-top:0;gap:12px}
   #lyrics p{font-size:15px}
-  #lyrics p.on{font-size:18px}
+
   .brand{font-size:18px}
   .progress{margin-top:8px}
   .dock{margin-top:10px;padding:8px 22px}
@@ -207,7 +207,7 @@ const $ = id => document.getElementById(id);
 const API_BASE = (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost') ? 'https://mtzoey.xyz' : '';
 function api(path){ const c = localStorage.getItem('mt-cookie'); return fetch(API_BASE + path, c ? {headers:{'x-netease-cookie':c}} : undefined); }
 const audio = $('audio');
-let queue = [], qIndex = -1, current = null, lyricLines = [], playlistsData = null;
+let queue = [], qIndex = -1, current = null, lyricLines = [], playlistsData = null, lastPosSave = 0, playSeq = 0, searchSeq = 0;
 
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
 function fmt(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
@@ -219,7 +219,8 @@ function showPage(name){
   $('tabMine').classList.toggle('on', name==='mine');
 }
 $('tabHome').onclick = () => showPage('home');
-$('tabMine').onclick = () => { showPage('mine'); async function keepAlive(){
+$('tabMine').onclick = () => { showPage('mine'); loadPlaylists(); };
+async function keepAlive(){
   const cookie = localStorage.getItem('mt-cookie');
   if(!cookie) return;
   const last = +(localStorage.getItem('mt-cookie-refresh') || 0);
@@ -231,7 +232,6 @@ $('tabMine').onclick = () => { showPage('mine'); async function keepAlive(){
   }
 }
 keepAlive();
-loadPlaylists(); };
 $('fsBtn').onclick = async () => {
   try{
     if(document.fullscreenElement) await document.exitFullscreen();
@@ -239,7 +239,11 @@ $('fsBtn').onclick = async () => {
   }catch{ toast('当前浏览器不支持全屏'); }
 };
 document.addEventListener('keydown', e => {
-  if((e.key==='f'||e.key==='F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) $('fsBtn').click();
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='f'||e.key==='F') $('fsBtn').click();
+  if(e.code==='Space'){ e.preventDefault(); $('playBtn').click(); }
+  if(e.key==='ArrowRight') step(1);
+  if(e.key==='ArrowLeft') step(-1);
 });
 $('searchBtn').onclick = () => { showPage('search'); loadHot(); setTimeout(()=>$('searchInput').focus(),50); };
 $('searchCancel').onclick = () => showPage('home');
@@ -255,16 +259,25 @@ function setSongUI(song){
   $('miniName').textContent = song.name;
   $('miniMeta').textContent = [song.artists, song.album].filter(Boolean).join(' · ');
   document.title = song.name + ' · MT Music';
+  if('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({ title: song.name, artist: song.artists || '', album: song.album || '', artwork: cover ? [{src: cover, sizes:'512x512'}] : [] });
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+    navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+  }
   localStorage.setItem('mt-last-song', JSON.stringify(song));
   loadLyric(song.id);
 }
 
 async function playSong(song, list, index){
+  const seq = ++playSeq;
   if(list){ queue = list; qIndex = index; }
   setSongUI(song);
   showPage('home');
   const res = await api('/api/song/url?id='+song.id+'&level='+currentQuality()).then(r=>r.json()).catch(()=>null);
-  if(!res?.url){ toast('这首歌暂时播不了，换一首试试'); return; }
+  if(seq !== playSeq) return;
+  if(!res?.url){ toast('这首歌暂时播不了，自动下一首'); if(queue.length>1) step(1); return; }
   audio.src = res.url.replace(/^http:/,'https:');
   audio.play().catch(()=>toast('播放失败，点一下播放键'));
   localStorage.setItem('mt-queue', JSON.stringify({queue, qIndex}));
@@ -283,13 +296,16 @@ $('playBtn').onclick = () => {
 audio.onplay = () => $('playIcon').innerHTML = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
 audio.onpause = () => $('playIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
 audio.onended = () => step(1);
+audio.onerror = () => { if(audio.src && queue.length>1){ toast('播放出错，自动下一首'); step(1); } };
+audio.preload = 'auto';
 audio.ontimeupdate = () => {
   const d = audio.duration || (current?.durationMs/1000) || 0;
-  $('barFill').style.width = d ? (audio.currentTime/d*100)+'%' : '0';
+  $('barFill').style.transform = 'scaleX('+(d ? audio.currentTime/d : 0)+')';
   $('timeNow').textContent = fmt(audio.currentTime);
   $('timeLeft').textContent = '-'+fmt(d-audio.currentTime);
   syncLyric(audio.currentTime);
-  if(current) localStorage.setItem('mt-last-pos', audio.currentTime);
+  const now = Date.now();
+  if(current && now - lastPosSave > 5000){ lastPosSave = now; localStorage.setItem('mt-last-pos', audio.currentTime); }
 };
 $('bar').onclick = e => {
   const r = $('bar').getBoundingClientRect();
@@ -306,7 +322,7 @@ $('coverImg').onclick = () => toggleLyric(true);
 $('miniCover').onclick = () => toggleLyric(false);
 
 async function loadLyric(id){
-  lyricLines = []; $('lyrics').innerHTML = '';
+  lyricLines = []; lastLyricIndex = -1; $('lyrics').innerHTML = '';
   const data = await api('/api/lyric?id='+id).then(r=>r.json()).catch(()=>null);
   const raw = data?.lyric ?? '';
   for(const line of raw.split('\n')){
@@ -325,7 +341,7 @@ function syncLyric(t){
   lastLyricIndex = idx;
   document.querySelectorAll('#lyrics p').forEach(p=>p.classList.toggle('on', +p.dataset.i===idx));
   const el = document.querySelector(`#lyrics p[data-i="${idx}"]`);
-  if(el) el.scrollIntoView({block:'center', behavior:'smooth'});
+  if(el && $('lyricView').offsetParent !== null) el.scrollIntoView({block:'center', behavior:'smooth'});
 }
 
 // 搜索
@@ -338,7 +354,7 @@ async function loadHot(){
   $('searchBody').innerHTML = '<div class="hottitle">热搜榜</div>' + hot.map((h,i)=>`
     <div class="hrow ${i<3?'top':''}" data-word="${esc(h.word)}">
       <div class="rank">${i+1}</div>
-      <img src="${esc((h.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <img loading="lazy" decoding="async" src="${esc((h.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(h.word)}</b><span>${esc(h.artist)}</span></div>
     </div>`).join('');
   hotLoaded = true;
@@ -354,11 +370,13 @@ $('searchInput').oninput = e => {
   searchTimer = setTimeout(()=>doSearch(q), 350);
 };
 async function doSearch(q){
+  const seq = ++searchSeq;
   const data = await api('/api/search?q='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null);
+  if(seq !== searchSeq) return;
   const songs = data?.songs ?? [];
   $('searchBody').innerHTML = songs.length ? songs.map((s,i)=>`
     <div class="srow" data-i="${i}">
-      <img src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <img loading="lazy" decoding="async" src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
       <div class="dur">${fmt(s.durationMs/1000)}</div>
     </div>`).join('') : '<div class="hottitle">没有找到</div>';
@@ -381,7 +399,7 @@ async function openPlaylist(playlist, title){
   const tracks = data?.tracks ?? [];
   $('listBody').innerHTML = tracks.map((s,i)=>`
     <div class="srow" data-i="${i}">
-      <img src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <img loading="lazy" decoding="async" src="${esc((s.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(s.name)}</b><span>${esc(s.artists)}${s.album?' · '+esc(s.album):''}</span></div>
       <div class="dur">${fmt(s.durationMs/1000)}</div>
     </div>`).join('') || '<div class="hottitle">空歌单</div>';
@@ -397,7 +415,7 @@ $('rowPlaylists').onclick = async () => {
   const list = data?.playlists ?? [];
   $('listBody').innerHTML = list.map((p,i)=>`
     <div class="srow" data-i="${i}">
-      <img src="${esc((p.cover||'').replace(/^http:/,'https:'))}" alt="">
+      <img loading="lazy" decoding="async" src="${esc((p.cover||'').replace(/^http:/,'https:'))}" alt="">
       <div class="t"><b>${esc(p.name)}</b><span>${p.trackCount} 首</span></div>
       <div class="arr" style="color:rgba(255,255,255,.55)">›</div>
     </div>`).join('') || '<div class="hottitle">还没有歌单</div>';
