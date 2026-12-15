@@ -33,7 +33,7 @@
 
 ## 代码结构
 
-- `public/index.html`：全部前端（单文件，原生 JS）。首页就是播放页，点封面切歌词；底部只有「首页 / 我的」；「我的」只有我喜欢的音乐 / 我的歌单 / 设置。
+- `public/index.html`：全部前端（单文件，原生 JS）。首页就是播放页，点封面切歌词；底部只有「首页 / 我的」；「我的」只有每日推荐 / 我喜欢的音乐 / 我的歌单 / 设置。
 - `lib/netease.js`：自研网易云接口层（eapi / weapi 协议自己实现），不要引入 api-enhanced、YesPlayMusic 等他人项目代码。
 - `api/*.js`：Vercel serverless 接口；`server/index.js`：本地 Node 服务器，路由与 api 保持一致，改接口两边都要改。
 - `src-tauri/`：Tauri v2 打包配置，Windows 和 Android 共用。

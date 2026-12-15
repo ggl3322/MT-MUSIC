@@ -4,24 +4,57 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ne from '../lib/netease.js';
+import { getCookie } from '../lib/cookie.js';
+import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(dir, '..', 'public');
 const cookiePath = path.join(dir, '.cookie');
-const cookie = (req) => req?.headers?.['x-netease-cookie'] || (fs.existsSync(cookiePath) ? fs.readFileSync(cookiePath, 'utf8') : '');
+// 登录态持久化：扫码/刷新成功即写入 server/.cookie（已在 .gitignore），之后不带浏览器 cookie 也能用
+function saveCookie(c){
+  c = String(c || '').trim();
+  if(!c) return;
+  try { fs.writeFileSync(cookiePath, c, { mode: 0o600 }); } catch {}
+}
+// 优先级同 lib/cookie.js：浏览器传的 > 环境变量 > server/.cookie
+const cookie = (req) => String(getCookie(req) || '').trim();
+
+let dailyCache = { key: '', at: 0, songs: [] };
+// 每日推荐跟着网易云同步：跨天立刻失效；当天缓存 15 分钟，避免网易云凌晨更新后一直拿到旧推
+async function dailyFor(c, force = false) {
+  const day = new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' });
+  const key = day + '|' + crypto.createHash('sha256').update(c).digest('hex').slice(0, 16);
+  const age = Date.now() - dailyCache.at;
+  if (!force && dailyCache.key === key && dailyCache.songs.length && age < 15 * 60 * 1000) return dailyCache.songs;
+  try {
+    const songs = await ne.dailyRecommendSongs(c);
+    if (songs.length) { dailyCache = { key, at: Date.now(), songs }; return songs; }
+  } catch (e) {
+    if (dailyCache.key === key && dailyCache.songs.length) return dailyCache.songs;
+    throw e;
+  }
+  return dailyCache.key === key ? dailyCache.songs : [];
+}
 
 let hotCache = { at: 0, data: null };
-async function hotWithCovers() {
-  if (hotCache.data && Date.now() - hotCache.at < 10 * 60 * 1000) return hotCache.data;
-  const words = await ne.hotSearch();
-  const data = [];
-  for (const word of words) {
-    const songs = await ne.searchSongs(word, 1).catch(() => []);
-    data.push({ word, artist: songs[0]?.artists ?? '', cover: songs[0]?.cover ?? '', song: songs[0] ?? null });
+let hotInflight = null;
+function refreshHot() {
+  if (!hotInflight) {
+    hotInflight = ne.hotWithCovers()
+      .then(data => { hotCache = { at: Date.now(), data }; return data; })
+      .finally(() => { hotInflight = null; });
   }
-  hotCache = { at: Date.now(), data };
-  return data;
+  return hotInflight;
+}
+// 热搜榜实时同步：force 时等最新；普通请求 15s 内复用，过 60s 先回旧榜并后台刷新
+async function hotWithCovers(force) {
+  const age = Date.now() - hotCache.at;
+  if (hotCache.data && age < 15 * 1000) return hotCache.data;
+  if (force) return refreshHot();
+  if (hotCache.data && age < 60 * 1000) return hotCache.data;
+  if (hotCache.data && age < 10 * 60 * 1000) { refreshHot().catch(() => {}); return hotCache.data; }
+  return refreshHot();
 }
 
 function sendJson(res, obj, status = 200) {
@@ -35,7 +68,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/search') {
       return sendJson(res, { songs: await ne.searchSongs(url.searchParams.get('q') ?? '', 30, +(url.searchParams.get('offset') ?? 0)) });
     }
-    if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers() });
+    if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers(url.searchParams.has('refresh')) });
     if (url.pathname === '/api/song/url') {
       const id = url.searchParams.get('id');
       const data = await ne.eapiRequest('/api/song/enhance/player/url/v1',
@@ -43,26 +76,35 @@ const server = http.createServer(async (req, res) => {
       const item = data?.data?.[0] ?? {};
       return sendJson(res, { url: item.url ?? null, br: item.br ?? 0, freeTrial: !!item.freeTrialInfo });
     }
+    if (url.pathname === '/api/recommend/daily') {
+      const c = cookie(req);
+      if (!c) return sendJson(res, { code: 0, message: '还没有登录，先去设置扫码', songs: [] });
+      try { return sendJson(res, { code: 200, songs: await dailyFor(c, url.searchParams.has('refresh')) }); }
+      catch { return sendJson(res, { code: -1, message: '每日推荐加载失败，稍后再试', songs: [] }); }
+    }
     if (url.pathname === '/api/login/key') {
       const key = await ne.qrLoginKey();
       const qr = await QRCode.toDataURL(`https://music.163.com/login?codekey=${key}`, { width: 320, margin: 2 });
       return sendJson(res, { key, qr });
     }
     if (url.pathname === '/api/login/check') {
-      return sendJson(res, await ne.qrLoginCheck(url.searchParams.get('key')));
+      const result = await ne.qrLoginCheck(url.searchParams.get('key'));
+      if (result?.code === 803 && result.cookie) saveCookie(result.cookie);
+      return sendJson(res, result);
     }
     if (url.pathname === '/api/add') {
       return sendJson(res, await ne.addToPlaylist(url.searchParams.get('pid'), +(url.searchParams.get('id')), cookie(req)));
     }
     if (url.pathname === '/api/intelligence') {
-      const cookie = getCookie(req);
-      if (!cookie) return sendJson(res, { code: 0, message: '未登录', songs: [] });
-      return sendJson(res, { code: 200, songs: await ne.intelligenceList(url.searchParams.get('id'), url.searchParams.get('pid'), cookie) });
+      if (!cookie(req)) return sendJson(res, { code: 0, message: '未登录', songs: [] });
+      return sendJson(res, { code: 200, songs: await ne.intelligenceList(url.searchParams.get('id'), url.searchParams.get('pid'), cookie(req)) });
     }
     if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
     if (url.pathname === '/api/login/refresh') {
-      const cookie = req.headers['x-netease-cookie'] || savedCookie();
-      return sendJson(res, cookie ? await refreshLogin(cookie) : { code: 0, cookie: '' });
+      const saved = cookie(req);
+      const result = saved ? await ne.refreshLogin(saved) : { code: 0, cookie: '' };
+      if (result?.cookie) saveCookie(result.cookie);
+      return sendJson(res, result);
     }
     if (url.pathname === '/api/playlists') {
       const profile = await ne.accountInfo(cookie(req));
@@ -88,4 +130,17 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = process.env.PORT ?? 3210;
-server.listen(port, () => console.log(`MT Music server http://localhost:${port}`));
+server.listen(port, () => {
+  console.log(`MT Music server http://localhost:${port}`);
+  // 后台维持登录态：启动后刷新一次，之后每 12 小时续期并回写 server/.cookie
+  const refreshSaved = async () => {
+    const saved = cookie();
+    if (!saved) return;
+    try {
+      const result = await ne.refreshLogin(saved);
+      if (result?.cookie) saveCookie(result.cookie);
+    } catch {}
+  };
+  setTimeout(refreshSaved, 5000).unref?.();
+  setInterval(refreshSaved, 12 * 3600 * 1000).unref?.();
+});
