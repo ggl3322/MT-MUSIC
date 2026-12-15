@@ -54,6 +54,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/add') {
       return sendJson(res, await ne.addToPlaylist(url.searchParams.get('pid'), +(url.searchParams.get('id')), cookie(req)));
     }
+    if (url.pathname === '/api/intelligence') {
+      const cookie = getCookie(req);
+      if (!cookie) return sendJson(res, { code: 0, message: '未登录', songs: [] });
+      return sendJson(res, { code: 200, songs: await ne.intelligenceList(url.searchParams.get('id'), url.searchParams.get('pid'), cookie) });
+    }
     if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
     if (url.pathname === '/api/login/refresh') {
       const cookie = req.headers['x-netease-cookie'] || savedCookie();
