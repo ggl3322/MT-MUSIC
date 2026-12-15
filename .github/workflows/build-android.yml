@@ -43,7 +43,13 @@ jobs:
       - name: Init Android project
         run: tauri android init
       - name: Build APK
-        run: tauri android build --apk --target aarch64
+        run: |
+          for i in 1 2 3; do
+            tauri android build --apk --target aarch64 && break
+            echo "Build attempt $i failed, retrying in 60s..."
+            sleep 60
+            [ "$i" = "3" ] && exit 1
+          done
       - name: Sign APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
