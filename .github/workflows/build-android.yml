@@ -9,6 +9,9 @@ on:
       - "public/**"
       - ".github/workflows/build-android.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +27,6 @@ jobs:
       - name: Install NDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
-          echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0"
       - name: Set NDK env
@@ -41,10 +43,28 @@ jobs:
       - name: Init Android project
         run: tauri android init
       - name: Build APK
-        run: tauri android build --debug --apk
+        run: tauri android build --apk --target aarch64
+      - name: Sign APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          base64 -d src-tauri/keystore.enc.b64 | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "pass:$KEYSTORE_PASSWORD" -out /tmp/mt-release.keystore
+          UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk' | head -1)
+          echo "Unsigned: $UNSIGNED"
+          VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)
+          "$APKSIGNER" sign --ks /tmp/mt-release.keystore --ks-pass "pass:$KEYSTORE_PASSWORD" --ks-key-alias mtmusic --key-pass "pass:$KEYSTORE_PASSWORD" --out "MT-Music-$VERSION.apk" "$UNSIGNED"
+          "$APKSIGNER" verify --print-certs "MT-Music-$VERSION.apk" | head -3
+          ls -lh "MT-Music-$VERSION.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MT-Music-Android
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: MT-Music-*.apk
           if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "MT-Music-$VERSION.apk" --title "MT Music v$VERSION" --notes "MT Music v$VERSION Android APK（固定签名，可覆盖更新）。Windows exe 见 Actions 的 Build Windows App 产物。" || gh release upload "v$VERSION" "MT-Music-$VERSION.apk" --clobber
