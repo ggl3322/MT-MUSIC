@@ -135,6 +135,10 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
 }
 #page-settings .menu,#page-mine .menu{overflow-y:auto;scrollbar-width:none;padding-bottom:6px}
 #page-settings .menu::-webkit-scrollbar,#page-mine .menu::-webkit-scrollbar{display:none}
+#updateBanner{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:60;border-radius:20px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;gap:12px}
+#updateBanner .ub-t b{font-size:14px}
+#updateBanner .ub-t span{display:block;font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+#updateBanner button{flex:none;font-size:13px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);color:#fff}
 </style>
 </head>
 <body>
@@ -196,6 +200,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
         MT Music<br>作者：hlll<br>自研音乐播放器，玻璃封面页，点封面看歌词。<br>
         仓库：github.com/ggl3322/MT-MUSIC<br>版本：0.1.1
       </div>
+      <div class="mrow glass" id="updateRow"><div class="t"><b>检查更新</b><span id="updateState">当前版本 0.1.1</span></div><div class="arr">›</div></div>
       <div class="mrow glass" id="loginRow"><div class="t"><b id="loginBtnText">扫码登录</b><span>用网易云 App 扫一扫，同步我喜欢的音乐和歌单</span></div><div class="arr">›</div></div>
     </div>
     <div id="qrBox" style="display:none;text-align:center;margin-top:28px">
@@ -232,6 +237,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:
     <div class="tab" id="tabMine">我的</div>
   </div>
 </div>
+<div id="updateBanner" class="glass"><div class="ub-t"><b id="ubTitle">发现新版本</b><span id="ubSub"></span></div><button id="ubBtn">更新</button></div>
 <div class="toast" id="toast"></div>
 <div id="sheetMask"></div>
 <div id="sheet" class="glass">
@@ -271,6 +277,26 @@ async function keepAlive(){
   }
 }
 keepAlive();
+const APP_VERSION = '0.1.1';
+async function checkUpdate(manual){
+  try{
+    const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest').then(x=>x.json());
+    const tag = (r.tag_name||'').replace(/^v/,'');
+    const apk = (r.assets||[]).find(a=>a.name.endsWith('.apk'));
+    const newer = tag && tag.split('.').map(Number).join('.') !== APP_VERSION &&
+      tag.split('.').map(Number).some((n,i)=> n > (APP_VERSION.split('.')[i]|0) && tag.split('.').slice(0,i).every((m,j)=>(+m)===(APP_VERSION.split('.')[j]|0)));
+    if(newer && apk){
+      $('ubTitle').textContent = '发现新版本 v' + tag;
+      $('ubSub').textContent = '当前 v' + APP_VERSION + '，点更新下载安装';
+      $('updateBanner').style.display = 'flex';
+      $('ubBtn').onclick = () => { location.href = apk.browser_download_url; };
+      $('updateState').textContent = '有新版本 v' + tag + '，点这里下载';
+      $('updateRow').onclick = () => { location.href = apk.browser_download_url; };
+    } else if(manual) toast('已经是最新版本 v' + APP_VERSION);
+  }catch{ if(manual) toast('检查更新失败，稍后再试'); }
+}
+$('updateRow').onclick = () => checkUpdate(true);
+checkUpdate(false);
 $('fsBtn').onclick = async () => {
   try{
     if(document.fullscreenElement) await document.exitFullscreen();
