@@ -1,0 +1,53 @@
+# MT Music 协作手册（给所有 AI / 开发者）
+
+作者 hlll。自研玻璃风音乐播放器，网页 + Windows exe + Android apk 三端同源。
+仓库：https://github.com/ggl3322/MT-MUSIC ，线上：https://mtzoey.xyz
+
+## 固定流程（不要改顺序）
+
+1. **先在本地改**：本地副本在作者电脑 `J:\MT-MUSIC`，本地运行 `http://localhost:3210`（Node 在 `J:\NodeJS`，双击桌面快捷方式或 `启动MT-Music.bat`）。
+2. **本地验证**：界面、播放、登录、歌单都确认没问题再往下走。
+3. **推 GitHub**：推到 `main` 分支。推送后自动发生三件事：
+   - Vercel 自动部署，mtzoey.xyz 网页版更新；
+   - GitHub Actions `Build Android App` 打包签名 apk 并发布到 Releases；
+   - GitHub Actions `Build Windows App` 打包 exe 并发布到同一个 Release。
+4. **用户端更新**：apk / exe 打开时自动检查 GitHub Releases 最新版，有新版弹玻璃横幅，点更新下载覆盖安装。设置里也有「检查更新」。
+
+## 发新版清单
+
+改版本号要五处一起改，保持一致：
+- `public/index.html`（关于框版本 + `APP_VERSION` 常量）
+- `package.json`、`package-lock.json`
+- `src-tauri/Cargo.toml`
+- `src-tauri/tauri.conf.json`
+
+然后推 GitHub，等两个 Actions 都成功，去 Releases 确认 apk + exe 都挂上了。
+
+## 签名（重要）
+
+- Android 固定签名密钥加密存放在 `src-tauri/keystore.enc.b64`，解密密码只在 GitHub 仓库 Secret `ANDROID_KEYSTORE_PASSWORD` 里，**不要把密码写进代码或聊天**。
+- 构建时工作流自动解密签名，任何 AI 都不需要接触明文密钥。
+- 签名不能换：换了用户就无法覆盖更新，必须卸载重装。
+
+## 代码结构
+
+- `public/index.html`：全部前端（单文件，原生 JS）。首页就是播放页，点封面切歌词；底部只有「首页 / 我的」；「我的」只有我喜欢的音乐 / 我的歌单 / 设置。
+- `lib/netease.js`：自研网易云接口层（eapi / weapi 协议自己实现），不要引入 api-enhanced、YesPlayMusic 等他人项目代码。
+- `api/*.js`：Vercel serverless 接口；`server/index.js`：本地 Node 服务器，路由与 api 保持一致，改接口两边都要改。
+- `src-tauri/`：Tauri v2 打包配置，Windows 和 Android 共用。
+
+## 设计红线（作者定的，不要自作主张改）
+
+- 毛玻璃透明风，和图标统一；玻璃不加边缘高光，蒙高斯模糊。
+- 背景是当前歌曲封面放大模糊，随歌变化，不是固定背景。
+- 封面用原专辑封面，不要字母占位图。
+- 播放控件不带独立颜色，颜色只来自封面透过玻璃。
+- 顶栏无图标，品牌字 MT Music，副标题 By：hlll，不斜体。
+- 手势：播放键右滑到与下一首重合 = 加入我喜欢的音乐；左滑到与上一首重合 = 循环切换 循环 / 随机 / 心动模式。
+- 界面类改动先做预览图给作者看，点头再正式改。
+
+## 注意
+
+- 音源是网易云非官方接口，定位个人学习自用，推广低调，不要宣传成网易云替代品。
+- 登录 cookie 只存用户浏览器 localStorage，不要提交到仓库（`.gitignore` 已排除 `server/.cookie` 和 `.signing/`）。
+- 工作流文件 `.github/workflows/*.yml` 部分工具推不了（403），改的时候用 GitHub 网页编辑。
