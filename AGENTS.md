@@ -23,6 +23,8 @@
 
 然后推 GitHub，等两个 Actions 都成功，去 Releases 确认 apk + exe 都挂上了。
 
+注意：不要长期用同一版本号覆盖上传（--clobber）发新内容，tag 会指向旧提交、源码快照和包对不上。每次正式发版都升版本号建新 tag；同版本覆盖只用于修打包失败这类补救。
+
 ## 签名（重要）
 
 - Android 固定签名密钥加密存放在 `src-tauri/keystore.enc.b64`，解密密码只在 GitHub 仓库 Secret `ANDROID_KEYSTORE_PASSWORD` 里，**不要把密码写进代码或聊天**。
