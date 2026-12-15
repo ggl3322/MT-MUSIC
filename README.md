@@ -15,10 +15,9 @@ By：hlll
   打开最新一次成功的 Build Windows App 运行，在页面底部 Artifacts 下载
   `MT-Music-Windows`，解压后运行里面的 exe 安装包。未做代码签名，
   首次运行 Windows 可能弹出 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
-- **Android 版（apk）**：到 [Actions](https://github.com/ggl3322/MT-MUSIC/actions/workflows/build-android.yml)
-  打开最新一次成功的 Build Android App 运行，在页面底部 Artifacts 下载
-  `MT-Music-Android`，解压后安装里面的 apk。调试签名版，可直接安装；
-  系统提示未知来源时允许安装即可。
+- **Android 版（apk）**：到 [Releases](https://github.com/ggl3322/MT-MUSIC/releases/latest)
+  下载 `MT-Music-0.1.1.apk` 直接安装，约 5.5 MB。固定签名，之后新版本可覆盖更新，
+  App 内会自动检查更新并提示下载；系统提示未知来源时允许安装即可。
 
 两个版本都由 GitHub Actions 自动构建，代码更新后会自动重新打包。
 
