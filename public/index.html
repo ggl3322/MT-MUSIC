@@ -328,6 +328,7 @@ const MODES = [
   { key:'heart', icon:'♥', label:'心动模式' },
 ];
 let playMode = localStorage.getItem('mt-mode') || 'loop';
+let preHeartQueue = null, cycling = false;
 if(!MODES.some(m=>m.key===playMode)) playMode = 'loop';
 const nextMode = () => MODES[(MODES.findIndex(m=>m.key===playMode)+1) % MODES.length];
 async function enterHeartMode(){
@@ -336,17 +337,29 @@ async function enterHeartMode(){
   if(!current){ toast('先播一首歌再开，心动模式'); return false; }
   const res = await api('/api/intelligence?id='+current.id+'&pid='+data.liked.id).then(r=>r.json()).catch(()=>null);
   if(!res?.songs?.length){ toast(res?.message || '心动模式获取失败'); return false; }
+  preHeartQueue = { queue, qIndex };
   queue = [current, ...res.songs.filter(s=>s.id!==current.id)];
   qIndex = 0;
   localStorage.setItem('mt-queue', JSON.stringify({queue, qIndex}));
   return true;
 }
 async function cycleMode(){
-  const nm = nextMode();
-  if(nm.key === 'heart' && !(await enterHeartMode())) return;
-  playMode = nm.key;
-  localStorage.setItem('mt-mode', playMode);
-  toast(nm.icon + ' ' + nm.label);
+  if(cycling) return;
+  cycling = true;
+  try {
+    const nm = nextMode();
+    if(nm.key === 'heart' && !(await enterHeartMode())) return;
+    if(playMode === 'heart' && nm.key !== 'heart' && preHeartQueue){
+      queue = preHeartQueue.queue;
+      const idx = queue.findIndex(s=>current && s.id===current.id);
+      qIndex = idx >= 0 ? idx : Math.min(preHeartQueue.qIndex, Math.max(queue.length-1,0));
+      preHeartQueue = null;
+      localStorage.setItem('mt-queue', JSON.stringify({queue, qIndex}));
+    }
+    playMode = nm.key;
+    localStorage.setItem('mt-mode', playMode);
+    toast(nm.icon + ' ' + nm.label);
+  } finally { cycling = false; }
 }
 function step(delta){
   if(!queue.length) return;
