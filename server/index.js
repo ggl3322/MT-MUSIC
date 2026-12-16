@@ -45,6 +45,7 @@ async function latestRelease() {
   if (updateCache.data && Date.now() - updateCache.at < 120 * 1000) return updateCache.data;
   const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest', {
     headers: { 'User-Agent': 'MT-Music-Update-Check', 'Accept': 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(6000),
   });
   if (!r.ok) throw new Error('github ' + r.status);
   const d = await r.json();
@@ -73,6 +74,8 @@ async function hotWithCovers(force) {
   return refreshHot();
 }
 
+const searchCache = new Map();
+const lyricCache = new Map();
 function sendJson(res, obj, status = 200) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
@@ -82,7 +85,14 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname === '/api/search') {
-      return sendJson(res, { songs: await ne.searchSongs(url.searchParams.get('q') ?? '', 30, +(url.searchParams.get('offset') ?? 0)) });
+      const q = url.searchParams.get('q') ?? '', offset = +(url.searchParams.get('offset') ?? 0);
+      const key = q + '|' + offset;
+      const hit = searchCache.get(key);
+      if (hit && Date.now() - hit.at < 60 * 1000) return sendJson(res, { songs: hit.songs });
+      const songs = await ne.searchSongs(q, 30, offset);
+      if (searchCache.size > 50) searchCache.delete(searchCache.keys().next().value);
+      searchCache.set(key, { at: Date.now(), songs });
+      return sendJson(res, { songs });
     }
     if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers(url.searchParams.has('refresh')) });
     if (url.pathname === '/api/update') {
@@ -119,7 +129,16 @@ const server = http.createServer(async (req, res) => {
       if (!cookie(req)) return sendJson(res, { code: 0, message: '未登录', songs: [] });
       return sendJson(res, { code: 200, songs: await ne.intelligenceList(url.searchParams.get('id'), url.searchParams.get('pid'), cookie(req)) });
     }
-    if (url.pathname === '/api/lyric') return sendJson(res, { lyric: await ne.songLyric(url.searchParams.get('id')) });
+    if (url.pathname === '/api/lyric') {
+      const id = url.searchParams.get('id');
+      let lyric = lyricCache.get(id);
+      if (lyric === undefined) {
+        lyric = await ne.songLyric(id);
+        if (lyricCache.size > 200) lyricCache.delete(lyricCache.keys().next().value);
+        lyricCache.set(id, lyric);
+      }
+      return sendJson(res, { lyric });
+    }
     if (url.pathname === '/api/login/refresh') {
       const saved = cookie(req);
       const result = saved ? await ne.refreshLogin(saved) : { code: 0, cookie: '' };

@@ -124,7 +124,7 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 .searchbar input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:16px;font-family:inherit}
 .searchbar input::placeholder{color:rgba(255,255,255,.55)}
 .cancel{font-size:15px;cursor:pointer;flex:none}
-.scroll{flex:1;overflow-y:auto;scrollbar-width:none;min-height:0;padding-bottom:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;min-height:0;padding-bottom:10px;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch}
 .scroll::-webkit-scrollbar{display:none}
 .hottitle{font-size:15px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.85);margin:20px 6px 10px}
 .hrow,.srow{display:flex;align-items:center;gap:14px;padding:11px 6px;cursor:pointer;border-radius:16px}
@@ -487,7 +487,8 @@ async function openExternal(url){
 }
 async function fetchLatestRelease(allowGithub){
   try {
-    const r = await api('/api/update', {timeout: 6000});
+    const plat = /Android/i.test(navigator.userAgent) ? 'android' : 'windows';
+    const r = await api('/api/update?platform=' + plat, {timeout: 6000});
     if(r.ok){
       const d = await r.json();
       if(d?.tag) return d;
@@ -502,7 +503,7 @@ async function fetchLatestRelease(allowGithub){
     clearTimeout(timer);
     if(!r.ok) return null;
     const d = await r.json();
-    return { tag: d.tag_name || '', assets: (d.assets||[]).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })) };
+    return { tag: String(d.tag_name || '').replace(/^(android-|windows-)?v/, ''), assets: (d.assets||[]).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })) };
   } catch { return null; }
 }
 function isNewerVersion(tag, cur){
@@ -556,7 +557,7 @@ function openUpdateSheet(){
 async function checkUpdate(manual){
   const d = await fetchLatestRelease(!!manual);
   if(!d){ if(manual) toast('检查更新失败，稍后再试'); return; }
-  const tag = String(d.tag || '').replace(/^v/, '');
+  const tag = String(d.tag || '').replace(/^(android-|windows-)?v/, '');
   const isAndroid = /Android/i.test(navigator.userAgent);
   const asset = (d.assets || []).find(a => isAndroid ? a.name.endsWith('.apk') : a.name.endsWith('.exe'));
   if(tag && asset && isNewerVersion(tag, APP_VERSION)){
@@ -1288,6 +1289,9 @@ $('searchInput').oninput = e => {
     $('searchBody').classList.remove('searching');
     hotRendered = false; loadHot(); return;
   }
+  // 搜过的词直接命中内存缓存：不等防抖、不等网络，立刻出结果
+  const hit = searchCache.get(q);
+  if(hit && Date.now() - hit.t < 5 * 60 * 1000){ doSearch(q); return; }
   searchTimer = setTimeout(()=>doSearch(q), 220);
 };
 let searchQ = '', searchOffset = 0, searchLoading = false, searchDone = false, searchSongs = [];
@@ -1418,12 +1422,19 @@ function renderTrackList(tracks){
   el.appendChild(sentinel);
   let shown = 0;
   const more = () => {
+    if(!listIO) return;
     const end = Math.min(tracks.length, shown + 40);
     let html = '';
     for(let i = shown; i < end; i++) html += songRowHTML(tracks[i], i);
     sentinel.insertAdjacentHTML('beforebegin', html);
     shown = end;
-    if(shown >= tracks.length && listIO){ listIO.disconnect(); listIO = null; }
+    if(shown >= tracks.length){ listIO.disconnect(); listIO = null; return; }
+    // 补完后哨兵若仍在可视区附近（首屏不够高 / 浏览器滚动锚定把尾部顶上来），继续补一批
+    requestAnimationFrame(() => {
+      if(!listIO) return;
+      const r = sentinel.getBoundingClientRect(), box = el.getBoundingClientRect();
+      if(r.top < box.bottom + 400) more();
+    });
   };
   listIO = new IntersectionObserver(es => { if(es.some(e=>e.isIntersecting)) more(); }, { root: el, rootMargin: '400px 0px' });
   more();
