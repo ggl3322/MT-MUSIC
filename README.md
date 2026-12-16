@@ -25,17 +25,17 @@ MT Music 不依赖任何现成播放器项目：界面、播放队列、歌词�
 - **玻璃**：全界面毛玻璃，背景随当前封面模糊变色，控件无独立颜色，色彩只来自封面
 - **手势**：按住播放键右滑到与下一首重合，加入我喜欢的音乐；左滑切换循环 / 随机 / 心动模式，像转动 iPod 的滚轮一样顺手
 - **心动模式**：接入网易云智能推荐，听完一首自动续上对味的下一首
-- **自动更新**：新版本发布后，App 打开自动提示，点一下覆盖升级，登录态不丢
+- **自动更新**：新版本发布后，App 打开自动提示（可点 × 或划走）；点更新可选国内加速线路，交给系统浏览器下载安装，登录态不丢
 
 ## 下载
 
-当前版本 v0.1.2，Windows 与 Android 双端发布：
+当前版本 v0.1.3，Windows 与 Android 双端发布：
 
 - **Windows 版（exe）**：到 [Releases](https://github.com/ggl3322/MT-MUSIC/releases/latest)
-  下载 `MT-Music-0.1.2-setup.exe` 运行安装。未做代码签名，首次运行 Windows
+  下载 `MT-Music-0.1.3-setup.exe` 运行安装。未做代码签名，首次运行 Windows
   可能弹出 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
 - **Android 版（apk）**：到 [Releases](https://github.com/ggl3322/MT-MUSIC/releases/latest)
-  下载 `MT-Music-0.1.2.apk` 直接安装。固定签名可覆盖更新；系统提示未知来源时允许安装即可。
+  下载 `MT-Music-0.1.3.apk` 直接安装。固定签名可覆盖更新；系统提示未知来源时允许安装即可。
 - **网页版**：https://mtzoey.xyz ，手机电脑浏览器直接用，可加到主屏幕。
 
 两个安装包都由 GitHub Actions 自动构建发布，代码更新后自动重新打包。

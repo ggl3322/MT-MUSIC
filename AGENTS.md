@@ -23,6 +23,11 @@
 
 然后推 GitHub，等两个 Actions 都成功，去 Releases 确认 apk + exe 都挂上了。
 
+客户端更新注意事项（本次更新修复起）：
+- 检查更新走同源 `/api/update`（Vercel `api/update.js` 与本地 `server/index.js` 双实现），不要在 WebView 里直连 api.github.com。
+- 点更新不再用 `location.href = 下载链接`（Android WebView 会跳进 GitHub 超时错误页）；改为弹出线路选择抽屉，经 `tauri-plugin-opener`（`opener:default` 权限）或网页新标签交给系统浏览器下载，线路在 `public/index.html` 的 `DL_MIRRORS`（国内加速优先）。
+- `src-tauri` 必须保留：`Cargo.toml` 的 `tauri-plugin-opener = "2"`、`src/lib.rs` 的 `.plugin(tauri_plugin_opener::init())`、`capabilities/default.json` 的 `"opener:default"`；缺任一项则 App 内更新会打不开浏览器。
+
 注意：不要长期用同一版本号覆盖上传（--clobber）发新内容，tag 会指向旧提交、源码快照和包对不上。每次正式发版都升版本号建新 tag；同版本覆盖只用于修打包失败这类补救。
 
 ## 签名（重要）

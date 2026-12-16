@@ -20,10 +20,10 @@
   --label3:rgba(255,255,255,.4);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;color:var(--label);background:#141014;overflow:hidden}
+html,body{height:100%;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;color:var(--label);background:#141014;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 #bg{position:fixed;inset:-80px;background-size:cover;background-position:center;background-color:#141014}
-#bg.cssblur{filter:blur(48px) saturate(1.4) brightness(.8)}
 #veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.44))}
 #app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:26px 24px calc(18px + env(safe-area-inset-bottom));overflow:hidden;
   transition:transform .52s var(--spring-soft),border-radius .52s var(--spring-soft),background .4s var(--ease)}
@@ -66,7 +66,7 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 .mini img:active{transform:scale(.94)}
 .mini b{display:block;font-size:18px}
 .mini span{display:block;margin-top:3px;font-size:13.5px;color:var(--label2)}
-#lyrics{margin-top:26px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:17px;padding:12px 0 40px}
+#lyrics{margin-top:26px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:17px;padding:12px 0 40px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #lyrics::-webkit-scrollbar{display:none}
 #lyrics p{font-size:17px;line-height:1.5;color:rgba(255,255,255,.46);font-weight:500;transition:color .3s var(--ease),transform .42s var(--spring-soft);transform-origin:left center}
 #lyrics p.on{color:var(--label);font-weight:700;transform:scale(1.14)}
@@ -102,7 +102,7 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 .mtitle{font-size:32px;font-weight:800;letter-spacing:-.6px;margin:26px 0 18px}
 #page-mine .mtitle{padding-top:6px;margin-top:14px}
 .menu{display:flex;flex-direction:column}
-.group{border-radius:28px;padding:2px 0 4px;overflow-y:auto;scrollbar-width:none}
+.group{border-radius:28px;padding:2px 0 4px;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .group::-webkit-scrollbar{display:none}
 .mrow{position:relative;display:flex;align-items:center;gap:14px;padding:17px 20px;cursor:pointer;background:transparent;transition:background .18s var(--ease)}
 .mrow:active{background:rgba(255,255,255,.1)}
@@ -120,7 +120,7 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 .searchbar input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:16px;font-family:inherit}
 .searchbar input::placeholder{color:rgba(255,255,255,.55)}
 .cancel{font-size:15px;cursor:pointer;flex:none}
-.scroll{flex:1;overflow-y:auto;scrollbar-width:none;min-height:0;padding-bottom:10px}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;min-height:0;padding-bottom:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .scroll::-webkit-scrollbar{display:none}
 .hottitle{font-size:15px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.85);margin:20px 6px 10px}
 .hrow,.srow{display:flex;align-items:center;gap:14px;padding:11px 6px;cursor:pointer;border-radius:16px}
@@ -152,8 +152,10 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 #sheet.dragging .grip{width:26px}
 #sheet h3{font-size:18px;font-weight:700;letter-spacing:-.2px;margin-bottom:4px}
 #sheet .sub{font-size:13px;color:var(--label2);margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sheetList{overflow-y:auto;scrollbar-width:none}
+#sheetList{overflow-y:auto;min-height:0;flex:1 1 auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #sheetList::-webkit-scrollbar{display:none}
+#sheet.update-mode .sub{white-space:normal;line-height:1.42;margin-bottom:4px}
+#sheet.update-mode .srow{background:rgba(255,255,255,.06);padding:12px;margin-top:7px;border-radius:16px;gap:10px}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(20,16,20,.82);padding:11px 20px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:1}
 
@@ -198,20 +200,39 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 }
 #page-settings .menu,#page-mine .menu{overflow-y:auto;scrollbar-width:none;padding-bottom:6px}
 #page-settings .menu::-webkit-scrollbar,#page-mine .menu::-webkit-scrollbar{display:none}
-#updateBanner{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:60;border-radius:20px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;gap:12px}
+#updateBanner{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:60;border-radius:20px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;gap:12px;opacity:0;transform:translateY(-14px);pointer-events:none;touch-action:none;will-change:transform,opacity;transition:transform .42s var(--spring-soft),opacity .26s var(--ease)}
+#updateBanner.on{opacity:1;transform:none;pointer-events:auto}
+#updateBanner.dragging{transition:none}
+#updateBanner .ub-t{flex:1;min-width:0}
 #updateBanner .ub-t b{font-size:14px}
 #updateBanner .ub-t span{display:block;font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+#updateBanner .ub-actions{display:flex;align-items:center;gap:8px;flex:none}
 #updateBanner button{flex:none;font-size:13px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);color:#fff}
+#updateBanner #ubClose{width:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.14);border:0;color:rgba(255,255,255,.75);font-size:18px;line-height:1}
+#sheet.update-mode .srow:active{background:rgba(255,255,255,.13)}
+#sheet.update-mode .srow b{white-space:normal;line-height:1.3}
+#sheet.update-mode .rec{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.18);color:rgba(255,255,255,.85);margin-left:6px;vertical-align:2px}
 
 /* 玻璃层级：桌面端有 GPU 余量时给玻璃面实时模糊；手机仍保持轻量（不加回大面积 backdrop-filter） */
 @media (hover:hover) and (min-width:900px){
   .glass{backdrop-filter:blur(26px) saturate(1.45);-webkit-backdrop-filter:blur(26px) saturate(1.45)}
 }
-/* 手机端性能：去掉大面积实时背景模糊与静态玻璃的实时背景取样（背景已是预模糊图，观感基本一致）；
-   只有盖在内容上方的抽屉和更新横幅保留实时模糊，否则底下文字会透出来 */
+/* 手机/触屏性能：
+   1) 关闭全部实时 backdrop-filter（Android WebView 每帧重算大面积模糊是掉帧主因），
+      抽屉/更新横幅改用高不透明度深色玻璃底，文字不透底、观感接近；
+   2) 关闭 SVG 阴影滤镜；
+   3) 抽屉弹出时不再整页缩放 + 圆角动画（整页重栅格化会明显卡顿），只保留抽屉与遮罩动效；
+   4) 收小盒阴影半径，降低重绘成本 */
 @media (max-width: 899px), (pointer: coarse){
   .glass,.addbtn{backdrop-filter:none;-webkit-backdrop-filter:none}
-  #sheet,#updateBanner{backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35)}
+  #sheet,#updateBanner{backdrop-filter:none;-webkit-backdrop-filter:none}
+  #sheet{background:linear-gradient(180deg,rgba(44,36,44,.996),rgba(22,18,22,.998));box-shadow:0 -8px 28px rgba(0,0,0,.35)}
+  #updateBanner{background:rgba(38,31,38,.96);box-shadow:0 10px 24px rgba(0,0,0,.36)}
+  #dockHeart svg,#dockMode svg{filter:none}
+  .glass{box-shadow:0 6px 20px rgba(0,0,0,.24)}
+  .coverBox{box-shadow:0 16px 36px rgba(0,0,0,.48)}
+  #app{transition:none}
+  #app,body.sheet-open #app{transform:none;border-radius:0;background:transparent}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -280,9 +301,9 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
       <div class="mrow" id="aboutRow"><div class="t"><b>关于</b><span>MT Music · By：hlll</span></div><div class="arr">›</div></div>
       <div id="aboutBox" style="display:none">
         MT Music<br>作者：hlll<br>自研音乐播放器，玻璃封面页，点封面看歌词。<br>
-        仓库：github.com/ggl3322/MT-MUSIC<br>版本：0.1.2
+        仓库：github.com/ggl3322/MT-MUSIC<br>版本：0.1.3
       </div>
-      <div class="mrow" id="updateRow"><div class="t"><b>检查更新</b><span id="updateState">当前版本 0.1.2</span></div><div class="arr">›</div></div>
+      <div class="mrow" id="updateRow"><div class="t"><b>检查更新</b><span id="updateState">当前版本 0.1.3</span></div><div class="arr">›</div></div>
       <div class="mrow" id="loginRow"><div class="t"><b id="loginBtnText">扫码登录</b><span>用网易云 App 扫一扫，同步我喜欢的音乐和歌单</span></div><div class="arr">›</div></div>
     </div>
     <div id="qrBox" style="display:none;text-align:center;margin-top:28px">
@@ -321,13 +342,13 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
     <div class="tab" id="tabMine">我的</div>
   </div>
 </div>
-<div id="updateBanner" class="glass"><div class="ub-t"><b id="ubTitle">发现新版本</b><span id="ubSub"></span></div><button id="ubBtn">更新</button></div>
+<div id="updateBanner" class="glass"><div class="ub-t"><b id="ubTitle">发现新版本</b><span id="ubSub"></span></div><div class="ub-actions"><button id="ubClose" aria-label="关闭更新提示"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button id="ubBtn">更新</button></div></div>
 <div class="toast" id="toast"></div>
 <div id="sheetMask"></div>
 <div id="sheet" class="glass">
   <div class="sheetHead">
     <div class="grip"></div>
-    <h3>添加到歌单</h3>
+    <h3 id="sheetTitle">添加到歌单</h3>
     <div class="sub" id="sheetSong"></div>
   </div>
   <div id="sheetList"></div>
@@ -407,26 +428,163 @@ async function keepAlive(){
   }
 }
 keepAlive();
-const APP_VERSION = '0.1.2';
+const APP_VERSION = '0.1.3';
+// 下载线路：国内加速优先；GitHub 原站放最后。下载交给系统浏览器，App 内不再跳 GitHub 错误页
+const DL_MIRRORS = [
+  { name: '国内线路 1', host: 'ghfast.top', pre: 'https://ghfast.top/', rec: true },
+  { name: '国内线路 2', host: 'gh-proxy.com', pre: 'https://gh-proxy.com/' },
+  { name: '国内线路 3', host: 'ghproxy.net', pre: 'https://ghproxy.net/' },
+  { name: 'GitHub 原站', host: 'github.com', pre: '' },
+];
+const UPDATE_DISMISS_KEY = 'mt-update-dismiss';
+let latestUpdate = null, bannerTimer = 0;
+
+// Tauri 内走 opener 插件交给系统浏览器（需 App 已内置该插件）；网页版新标签打开
+async function openExternal(url){
+  if(typeof window.__TAURI_INTERNALS__?.invoke === 'function'){
+    try { await window.__TAURI_INTERNALS__.invoke('plugin:opener|open_url', { url }); return true; } catch {}
+  }
+  try { window.open(url, '_blank', 'noopener,noreferrer'); return true; } catch {}
+  return false;
+}
+async function fetchLatestRelease(){
+  try {
+    const r = await api('/api/update');
+    if(r.ok){
+      const d = await r.json();
+      if(d?.tag) return d;
+    }
+  } catch {}
+  // 站点接口不可用时直连 GitHub
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if(!r.ok) return null;
+    const d = await r.json();
+    return { tag: d.tag_name || '', assets: (d.assets||[]).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })) };
+  } catch { return null; }
+}
+function isNewerVersion(tag, cur){
+  const a = String(tag).split('.').map(x => +x || 0), b = String(cur).split('.').map(x => +x || 0);
+  for(let i = 0; i < Math.max(a.length, b.length); i++){
+    if((a[i]||0) !== (b[i]||0)) return (a[i]||0) > (b[i]||0);
+  }
+  return false;
+}
+function showUpdateBanner(){
+  const b = $('updateBanner');
+  clearTimeout(bannerTimer);
+  b.classList.remove('dragging');
+  b.style.transform = ''; b.style.opacity = '';
+  b.style.display = 'flex';
+  requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
+}
+function hideUpdateBanner(persist){
+  const b = $('updateBanner');
+  if(persist && latestUpdate?.tag) try { localStorage.setItem(UPDATE_DISMISS_KEY, latestUpdate.tag); } catch {}
+  b.classList.remove('on', 'dragging');
+  b.style.transform = ''; b.style.opacity = '';
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { if(!b.classList.contains('on')) b.style.display = 'none'; }, 430);
+}
+// 复用底部玻璃抽屉展示下载线路；点一条就调系统浏览器/下载器，不留在 WebView 里跳转
+function openUpdateSheet(){
+  if(!latestUpdate) return;
+  const u = latestUpdate;
+  sheetMode = 'update';
+  sheetOpen = true;
+  $('sheetTitle').textContent = '更新到 v' + u.tag;
+  $('sheetSong').textContent = (u.size ? '约 ' + (u.size / 1048576).toFixed(1) + ' MB · ' : '') + '将打开系统浏览器下载，完成后点安装包覆盖安装；打不开就回来换一条线路';
+  $('sheet').classList.add('update-mode');
+  document.body.classList.add('sheet-open');
+  $('sheetMask').classList.add('on'); $('sheet').classList.add('on');
+  haptic(6);
+  const lines = DL_MIRRORS.map(m => ({ ...m, url: m.pre ? m.pre + u.url : u.url }));
+  $('sheetList').innerHTML = lines.map((l, i) => `
+    <div class="srow" data-i="${i}">
+      <div class="t"><b>${esc(l.name)}${l.rec ? ' <span class="rec">推荐</span>' : ''}</b><span>${esc(l.host)} · ${esc(u.name)}</span></div>
+      <div class="arr" style="color:var(--label3);font-size:19px">›</div>
+    </div>`).join('');
+  document.querySelectorAll('#sheetList .srow').forEach(row => row.onclick = async () => {
+    const l = lines[+row.dataset.i]; if(!l) return;
+    const ok = await openExternal(l.url);
+    toast(ok ? '已打开浏览器 · 下载完点安装包覆盖安装' : '无法打开浏览器，请换一条线路');
+    haptic(6);
+  });
+}
 async function checkUpdate(manual){
-  try{
-    const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest').then(x=>x.json());
-    const tag = (r.tag_name||'').replace(/^v/,'');
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const apk = (r.assets||[]).find(a=> isAndroid ? a.name.endsWith('.apk') : a.name.endsWith('.exe'));
-    const newer = tag && tag.split('.').map(Number).join('.') !== APP_VERSION &&
-      tag.split('.').map(Number).some((n,i)=> n > (APP_VERSION.split('.')[i]|0) && tag.split('.').slice(0,i).every((m,j)=>(+m)===(APP_VERSION.split('.')[j]|0)));
-    if(newer && apk){
-      $('ubTitle').textContent = '发现新版本 v' + tag;
-      $('ubSub').textContent = '当前 v' + APP_VERSION + '，点更新下载安装';
-      $('updateBanner').style.display = 'flex';
-      $('ubBtn').onclick = () => { location.href = apk.browser_download_url; };
-      $('updateState').textContent = '有新版本 v' + tag + '，点这里下载';
-      $('updateRow').onclick = () => { location.href = apk.browser_download_url; };
-    } else if(manual) toast('已经是最新版本 v' + APP_VERSION);
-  }catch{ if(manual) toast('检查更新失败，稍后再试'); }
+  const d = await fetchLatestRelease();
+  if(!d){ if(manual) toast('检查更新失败，稍后再试'); return; }
+  const tag = String(d.tag || '').replace(/^v/, '');
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const asset = (d.assets || []).find(a => isAndroid ? a.name.endsWith('.apk') : a.name.endsWith('.exe'));
+  if(tag && asset && isNewerVersion(tag, APP_VERSION)){
+    latestUpdate = { tag, url: asset.url, name: asset.name, size: asset.size || 0, digest: asset.digest || '' };
+    $('ubTitle').textContent = '发现新版本 v' + tag;
+    $('ubSub').textContent = '当前 v' + APP_VERSION + '，点更新下载安装';
+    $('updateState').textContent = '有新版本 v' + tag + ' · 点这里更新';
+    if(manual) openUpdateSheet();
+    else {
+      let ignored = '';
+      try { ignored = localStorage.getItem(UPDATE_DISMISS_KEY) || ''; } catch {}
+      if(ignored !== tag) showUpdateBanner();
+    }
+  } else {
+    latestUpdate = null;
+    hideUpdateBanner(false);
+    $('updateState').textContent = '当前版本 ' + APP_VERSION;
+    if(manual) toast('已经是最新版本 v' + APP_VERSION);
+  }
 }
 $('updateRow').onclick = () => checkUpdate(true);
+$('ubBtn').onclick = openUpdateSheet;
+$('ubClose').onclick = e => { e.stopPropagation(); hideUpdateBanner(true); haptic(6); };
+// 更新横幅支持上滑/左滑划走（跟手 + 回弹），关闭后记住该版本，不再每次启动挡着
+(() => {
+  const b = $('updateBanner');
+  let pid = null, sx = 0, sy = 0, dx = 0, dy = 0, moved = false, suppress = false, raf = 0;
+  const apply = () => {
+    raf = 0;
+    if(pid === null || !moved) return;
+    const tx = Math.min(0, dx) * 0.6, ty = Math.min(0, dy);
+    b.style.transform = `translate(${tx}px, ${ty}px)`;
+    b.style.opacity = String(Math.max(.2, 1 - Math.max(Math.abs(dx), Math.abs(dy)) / 150));
+  };
+  b.addEventListener('pointerdown', e => {
+    if(e.target.closest('button')) return;
+    pid = e.pointerId; sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; moved = false;
+  });
+  b.addEventListener('pointermove', e => {
+    if(pid !== e.pointerId) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    if(!moved && Math.hypot(dx, dy) > 7){
+      moved = true; b.classList.add('dragging');
+      try { b.setPointerCapture(pid); } catch {}
+    }
+    if(!moved) return;
+    if(!raf) raf = requestAnimationFrame(apply);
+  });
+  const end = e => {
+    if(pid !== e.pointerId) return;
+    const wasMoved = moved, fdx = dx, fdy = dy;
+    pid = null; moved = false;
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+    if(!wasMoved) return;
+    b.classList.remove('dragging');
+    if(fdy < -46 || fdx < -84){
+      hideUpdateBanner(true);
+      haptic(6);
+      suppress = true; setTimeout(() => { suppress = false; }, 80);
+    } else {
+      b.style.transform = ''; b.style.opacity = '';
+    }
+  };
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointercancel', end);
+  b.addEventListener('click', e => { if(suppress){ e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
 checkUpdate(false);
 $('fsBtn').onclick = async () => {
   try{
@@ -447,34 +605,36 @@ $('listBack').onclick = () => showPage('mine');
 
 // 背景：用 canvas 把封面预模糊成一张 64px 小图，之后只做普通拉伸，不在全屏上实时跑 blur(48px)
 const bgEl = $('bg');
-let bgSeq = 0;
+const bgCanvas = document.createElement('canvas'); bgCanvas.width = bgCanvas.height = 64;
+let bgSeq = 0, lastBgCover = '';
 function setBg(cover){
   const seq = ++bgSeq;
-  if(!cover){ bgEl.style.backgroundImage = 'none'; return; }
+  if(!cover){ lastBgCover = ''; bgEl.style.backgroundImage = 'none'; return; }
+  if(cover === lastBgCover) return;
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.decoding = 'async';
   img.onload = () => {
     if(seq !== bgSeq) return;
+    lastBgCover = cover;
     try{
       const S = 64, PAD = 12;
-      const c = document.createElement('canvas'); c.width = c.height = S;
-      const ctx = c.getContext('2d');
+      const ctx = bgCanvas.getContext('2d');
       const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
       const k = Math.max((S + PAD * 2) / iw, (S + PAD * 2) / ih);
+      ctx.clearRect(0, 0, S, S);
       ctx.filter = 'blur(3.5px) saturate(1.4) brightness(.8)';
       ctx.drawImage(img, (S - iw * k) / 2, (S - ih * k) / 2, iw * k, ih * k);
-      bgEl.style.backgroundImage = `url("${c.toDataURL('image/jpeg', .86)}")`;
-      bgEl.classList.remove('cssblur');
+      bgEl.style.backgroundImage = `url("${bgCanvas.toDataURL('image/jpeg', .86)}")`;
     }catch{
-      bgEl.style.backgroundImage = `url("${imgUrl(cover, 320)}")`;
-      bgEl.classList.add('cssblur');
+      // 兜底也不上全屏 CSS blur：直接拉伸 160 小图，观感接近且不耗 GPU
+      bgEl.style.backgroundImage = `url("${imgUrl(cover, 160)}")`;
     }
   };
   img.onerror = () => {
     if(seq !== bgSeq) return;
-    bgEl.style.backgroundImage = `url("${imgUrl(cover, 320)}")`;
-    bgEl.classList.add('cssblur');
+    lastBgCover = cover;
+    bgEl.style.backgroundImage = `url("${imgUrl(cover, 160)}")`;
   };
   img.src = imgUrl(cover, 160);
 }
@@ -522,7 +682,7 @@ function setSongUI(song){
   const cover = song.cover ? String(song.cover).replace(/^http:\/\//, 'https://') : '';
   const mainSize = mainCoverSize();
   setCover(cover, mainSize);
-  $('miniCover').src = imgUrl(cover, pickImgSize(58));
+  if($('lyricView').style.display !== 'none') $('miniCover').src = imgUrl(cover, pickImgSize(58));
   setBg(cover);
   $('songName').textContent = song.name;
   $('songMeta').textContent = [song.artists, song.album].filter(Boolean).join(' · ');
@@ -542,7 +702,9 @@ function setSongUI(song){
     navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
   }
   localStorage.setItem('mt-last-song', JSON.stringify(song));
-  loadLyric(song.id);
+  // 歌词改为点开歌词页才加载，切歌时不再每次请求接口、解析并插入整页歌词节点
+  lyricLoadedId = '';
+  if($('lyricView').style.display !== 'none') ensureLyric(song.id);
 }
 
 async function playSong(song, list, index){
@@ -679,7 +841,7 @@ $('playBtn').onclick = () => {
     targetL = Math.max(1, (pr.left + pr.width / 2) - (pv.left + pv.width / 2));
     startX = e.clientX; dx = 0; dragging = true; overlapped = 0;
     modeEl.innerHTML = nextMode().html || esc(nextMode().icon);
-    btn.setPointerCapture?.(e.pointerId);
+    try { btn.setPointerCapture?.(e.pointerId); } catch {}
     btn.style.transition = 'none';
   });
   btn.addEventListener('pointermove', e => {
@@ -743,11 +905,20 @@ $('bar').onclick = e => {
 };
 
 // 封面 <-> 歌词
-let lyricEls = [], lyricSeq = 0, lastLyricIndex = -1, lyricTouchAt = 0;
+let lyricEls = [], lyricSeq = 0, lastLyricIndex = -1, lyricTouchAt = 0, lyricLoadedId = '';
+function ensureLyric(id){
+  if(!id || lyricLoadedId === id) return;
+  lyricLoadedId = id;
+  loadLyric(id);
+}
 function toggleLyric(show){
   $('coverView').style.display = show ? 'none' : 'flex';
   $('lyricView').style.display = show ? 'flex' : 'none';
   if(show){
+    if(current){
+      $('miniCover').src = imgUrl(current.cover, pickImgSize(58));
+      ensureLyric(current.id);
+    }
     const el = lyricEls[lastLyricIndex];
     if(el) lyricScrollTo(el, false);
   }
@@ -760,6 +931,7 @@ async function loadLyric(id){
   lyricLines = []; lyricEls = []; lastLyricIndex = -1; $('lyrics').innerHTML = '';
   const data = await api('/api/lyric?id='+id).then(r=>r.json()).catch(()=>null);
   if(seq !== lyricSeq) return;
+  if(!data){ lyricLoadedId = ''; return; }
   const raw = data?.lyric ?? '';
   for(const line of raw.split('\n')){
     const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
@@ -778,8 +950,11 @@ function lyricScrollTo(el, smooth){
   box.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
 }
 function syncLyric(t){
-  let idx = -1;
-  for(let i=0;i<lyricLines.length;i++){ if(lyricLines[i].t<=t) idx=i; else break; }
+  let idx = -1, lo = 0, hi = lyricLines.length - 1;
+  while(lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if(lyricLines[mid].t <= t){ idx = mid; lo = mid + 1; } else hi = mid - 1;
+  }
   if(idx === lastLyricIndex) return;
   if(lastLyricIndex >= 0) lyricEls[lastLyricIndex]?.classList.remove('on');
   lastLyricIndex = idx;
@@ -792,16 +967,20 @@ $('lyrics').addEventListener('touchstart', () => { lyricTouchAt = Date.now(); },
 $('lyrics').addEventListener('wheel', () => { lyricTouchAt = Date.now(); }, {passive:true});
 
 // 添加到歌单抽屉
-let sheetTrackId = null, sheetOpen = false;
+let sheetTrackId = null, sheetOpen = false, sheetMode = '';
 async function openSheet(trackId, name){
   sheetTrackId = trackId;
+  sheetMode = 'playlist';
   sheetOpen = true;
+  $('sheetTitle').textContent = '添加到歌单';
+  $('sheet').classList.remove('update-mode');
   $('sheetSong').textContent = name;
   document.body.classList.add('sheet-open');
   $('sheetMask').classList.add('on'); $('sheet').classList.add('on');
   haptic(6);
   $('sheetList').innerHTML = '<div class="hottitle">加载中</div>';
   const data = await loadPlaylists();
+  if(sheetMode !== 'playlist') return;
   const all = [...(data?.liked ? [{...data.liked, name:'我喜欢的音乐'}] : []), ...(data?.playlists ?? [])];
   $('sheetList').innerHTML = all.length ? all.map(p=>`
     <div class="srow" data-pid="${p.id}" data-pname="${esc(p.name)}">
@@ -818,9 +997,10 @@ async function openSheet(trackId, name){
 function closeSheet(){
   if(!sheetOpen) return;
   sheetOpen = false;
+  sheetMode = '';
   document.body.classList.remove('sheet-open');
   $('sheetMask').classList.remove('on'); $('sheetMask').style.opacity = '';
-  $('sheet').classList.remove('on', 'dragging');
+  $('sheet').classList.remove('on', 'dragging', 'update-mode');
   $('sheet').style.transform = '';
   haptic(6);
 }
@@ -828,26 +1008,34 @@ $('sheetMask').onclick = closeSheet;
 // 玻璃抽屉拖拽：把手/头部下拉跟手带橡皮筋，松手回弹或关闭
 (() => {
   const sheet = $('sheet'), mask = $('sheetMask');
-  let dragging = false, moved = false, startY = 0, dy = 0, suppressClick = false;
+  let dragging = false, moved = false, startY = 0, rawDy = 0, dy = 0, suppressClick = false, raf = 0;
+  const rubber = raw => raw < 160 ? raw : 160 + (raw - 160) * 0.35;
+  const apply = () => {
+    raf = 0;
+    if(!dragging || !moved) return;
+    dy = rubber(rawDy);
+    sheet.style.transform = `translate(-50%, ${dy}px)`;
+    mask.style.opacity = String(Math.max(0, 1 - dy / 360));
+  };
   sheet.addEventListener('pointerdown', e => {
     if(!sheetOpen || e.target.closest('#sheetList')) return;
-    dragging = true; moved = false; startY = e.clientY; dy = 0;
-    sheet.setPointerCapture?.(e.pointerId);
+    dragging = true; moved = false; startY = e.clientY; rawDy = 0; dy = 0;
+    try { sheet.setPointerCapture?.(e.pointerId); } catch {}
   });
   sheet.addEventListener('pointermove', e => {
     if(!dragging) return;
-    const raw = Math.max(0, e.clientY - startY);
-    if(!moved && raw > 6){ moved = true; sheet.classList.add('dragging'); }
+    rawDy = Math.max(0, e.clientY - startY);
+    if(!moved && rawDy > 6){ moved = true; sheet.classList.add('dragging'); }
     if(!moved) return;
-    dy = raw < 160 ? raw : 160 + (raw - 160) * 0.35;
-    sheet.style.transform = `translate(-50%, ${dy}px)`;
-    mask.style.opacity = String(Math.max(0, 1 - dy / 360));
+    if(!raf) raf = requestAnimationFrame(apply);
   });
   const end = () => {
     if(!dragging) return;
     dragging = false;
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
     if(!moved) return;
     moved = false;
+    dy = rubber(rawDy);
     sheet.classList.remove('dragging');
     mask.style.opacity = '';
     if(dy > 86) closeSheet();
@@ -888,18 +1076,25 @@ $('searchBody').addEventListener('click', e => {
   if(searchSongs[i]) playSong(searchSongs[i], searchSongs, i);
 });
 // 手机长按歌曲行浮现＋钮
-let pressTimer = null, pressRow = null, pressX = 0, pressY = 0;
+let pressTimer = null, pressRow = null, pressX = 0, pressY = 0, addRowShown = null;
+function clearAddRow(){
+  if(!addRowShown) return;
+  delete addRowShown.dataset.lp;
+  addRowShown.classList.remove('show-add');
+  addRowShown = null;
+}
 document.addEventListener('pointerdown', e => {
-  document.querySelectorAll('.srow[data-lp], .srow.show-add').forEach(r => { delete r.dataset.lp; r.classList.remove('show-add'); });
+  clearAddRow();
   const row = e.target.closest('#searchBody .srow, #listBody .srow');
   if(!row || e.target.closest('.addbtn')) return;
   pressRow = row; pressX = e.clientX; pressY = e.clientY;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => {
     if(!pressRow) return;
-    document.querySelectorAll('.srow.show-add').forEach(r => r.classList.remove('show-add'));
+    clearAddRow();
     pressRow.classList.add('show-add');
     pressRow.dataset.lp = '1';
+    addRowShown = pressRow;
     pressRow = null;
   }, 450);
 }, {passive:true});

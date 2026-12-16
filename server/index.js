@@ -39,6 +39,22 @@ async function dailyFor(c, force = false) {
 
 let hotCache = { at: 0, data: null };
 let hotInflight = null;
+// 更新检查代理：App/本地页只问本站，由服务端访问 GitHub Releases（国内不必直连 api.github.com）
+let updateCache = { at: 0, data: null };
+async function latestRelease() {
+  if (updateCache.data && Date.now() - updateCache.at < 120 * 1000) return updateCache.data;
+  const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest', {
+    headers: { 'User-Agent': 'MT-Music-Update-Check', 'Accept': 'application/vnd.github+json' },
+  });
+  if (!r.ok) throw new Error('github ' + r.status);
+  const d = await r.json();
+  const data = {
+    tag: d.tag_name || '',
+    assets: (d.assets || []).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })),
+  };
+  updateCache = { at: Date.now(), data };
+  return data;
+}
 function refreshHot() {
   if (!hotInflight) {
     hotInflight = ne.hotWithCovers()
@@ -69,6 +85,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, { songs: await ne.searchSongs(url.searchParams.get('q') ?? '', 30, +(url.searchParams.get('offset') ?? 0)) });
     }
     if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers(url.searchParams.has('refresh')) });
+    if (url.pathname === '/api/update') {
+      try { return sendJson(res, await latestRelease()); }
+      catch { return sendJson(res, updateCache.data ?? { tag: '', assets: [] }); }
+    }
     if (url.pathname === '/api/song/url') {
       const id = url.searchParams.get('id');
       const data = await ne.eapiRequest('/api/song/enhance/player/url/v1',
