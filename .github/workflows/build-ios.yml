@@ -36,7 +36,16 @@ jobs:
           brew install cocoapods xcodegen
           xcodebuild -version
       - name: Restore app icon
-        run: base64 -d src-tauri/icon.png.b64 > src-tauri/icon.png
+        run: |
+          # macOS 自带 base64 不支持 -d（GNU 写法，会以退出码 64 失败），用 python3 解码
+          python3 - <<'PY'
+          import base64, pathlib
+          src = pathlib.Path('src-tauri/icon.png.b64').read_bytes()
+          data = base64.b64decode(src)
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'icon.png.b64 不是有效 PNG base64'
+          pathlib.Path('src-tauri/icon.png').write_bytes(data)
+          print('restored icon.png', len(data), 'bytes')
+          PY
       - name: Install Tauri CLI
         run: npm install -g @tauri-apps/cli@^2
       - name: Stamp platform version
@@ -81,8 +90,11 @@ jobs:
           IPA=$(find src-tauri/gen/apple -name '*.ipa' | head -1)
           echo "ipa: $IPA"
           if [ -z "$IPA" ]; then
-            APP=$(find src-tauri/gen/apple -name '*.app' -path '*Applications*' | head -1)
+            # 退出码兜底：先找 Release-iphoneos 产物，再放宽到任意 .app
+            APP=$(find src-tauri/gen/apple -type d -name '*.app' -path '*Release-iphoneos*' | head -1)
+            [ -z "$APP" ] && APP=$(find src-tauri/gen/apple -type d -name '*.app' | head -1)
             echo "app: $APP"
+            if [ -z "$APP" ]; then echo "没有找到 ipa 或 .app 产物"; find src-tauri/gen/apple -maxdepth 4 -type d | head -40; exit 1; fi
             rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
             zip -qry "MT-Music-$VERSION-unsigned.ipa" Payload
           else
