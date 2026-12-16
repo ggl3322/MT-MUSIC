@@ -10,8 +10,13 @@
 <link rel="preconnect" href="https://p3.music.126.net">
 <link rel="preconnect" href="https://p4.music.126.net">
 <script>
-// 外观按设备自动分级：只有低端机（少核 / 低内存 / 省流量）才走轻量样式；旗舰机保留完整液态玻璃质感
-try{var __c=navigator.hardwareConcurrency||8,__m=navigator.deviceMemory||8,__s=navigator.connection&&navigator.connection.saveData;if(__s||__c<=4||__m<=3)document.documentElement.classList.add('lite')}catch(e){}
+// 外观按设备自动分级：iOS 性能富余，始终满血液态玻璃（加 html.ios，不降级）；其他端只有低端机（少核 / 低内存 / 省流量）才走轻量样式
+try{
+  var __ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(__ios)document.documentElement.classList.add('ios');
+  var __c=navigator.hardwareConcurrency||8,__m=navigator.deviceMemory||8,__s=navigator.connection&&navigator.connection.saveData;
+  if(!__ios&&(__s||__c<=4||__m<=3))document.documentElement.classList.add('lite');
+}catch(e){}
 </script>
 <style>
 :root{
@@ -29,7 +34,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 input,textarea{-webkit-user-select:text;user-select:text}
 #bg{position:fixed;inset:-80px;background-size:cover;background-position:center;background-color:#141014}
 #veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.44))}
-#app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:26px 24px calc(18px + env(safe-area-inset-bottom));overflow:hidden;
+/* 安全区适配：顶部让出状态栏/灵动岛（iPhone 14 Pro 及以后全部灵动岛机型 env 自动给出 59~62px），底部让出 Home 条；桌面/Android 的 env 为 0，保持原样 */
+#app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(26px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));overflow:hidden;
   transition:transform .52s var(--spring-soft),border-radius .52s var(--spring-soft),background .4s var(--ease)}
 /* 抽屉弹出时，底层整个界面像 iOS sheet 一样轻微缩小并圆角化 */
 body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10,8,10,.28)}
@@ -96,9 +102,11 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
 .iconStack .ic-pause{opacity:0;transform:scale(.62) rotate(-8deg)}
 #playBtn.playing .iconStack .ic-play{opacity:0;transform:scale(.62) rotate(8deg)}
 #playBtn.playing .iconStack .ic-pause{opacity:1;transform:none}
-.tabs{position:relative;flex:none;margin-top:14px;border-radius:99px;display:flex;padding:7px;overflow:hidden}
+.tabs{position:relative;flex:none;margin-top:14px;border-radius:99px;display:flex;padding:7px;overflow:hidden;touch-action:none}
 .tabPill{position:absolute;top:7px;bottom:7px;left:7px;width:calc(50% - 7px);border-radius:99px;background:rgba(255,255,255,.18);
-  transform:translateX(0) scaleX(1);opacity:1;transition:transform .46s var(--spring),opacity .25s var(--ease);will-change:transform;pointer-events:none}
+  transform:translate3d(calc(var(--tpx,0) * 1px),0,0) scale(var(--sx,1),var(--sy,1));transform-origin:50% 50%;opacity:1;
+  transition:transform .46s var(--spring),opacity .25s var(--ease);will-change:transform;pointer-events:none}
+.tabs.dragging .tabPill{transition:none}
 .tab{position:relative;z-index:1;flex:1;text-align:center;padding:10px 0;border-radius:99px;font-size:14px;color:var(--label2);cursor:pointer;letter-spacing:-.1px;
   transition:color .26s var(--ease),transform .4s var(--spring)}
 .tab.on{color:var(--label);font-weight:700}
@@ -235,6 +243,110 @@ body.sheet-open #app{transform:scale(.935);border-radius:42px;background:rgba(10
   html.lite .coverBox{box-shadow:0 16px 36px rgba(0,0,0,.48)}
   html.lite #app{transition:none}
   html.lite #app,html.lite body.sheet-open #app{transform:none;border-radius:0;background:transparent}
+}
+/* ===== iOS 专属：iOS 26 Liquid Glass 液态玻璃（高透毛玻璃 + 镜面液态边缘 + 指尖折射高光；不走手机端降级） ===== */
+html.ios .glass{
+  -webkit-backdrop-filter:blur(36px) saturate(2) brightness(1.06) contrast(1.02);
+  backdrop-filter:blur(36px) saturate(2) brightness(1.06) contrast(1.02);
+}
+/* 浮层玻璃（圆钮/搜索栏/加号/dock/tabs/更新横幅）：通透底 + 顶部弧面受光高光（凸透镜感）+ 底部玻璃厚度 */
+html.ios .iconbtn,
+html.ios .searchbar,
+html.ios .addbtn,
+html.ios .dock,
+html.ios .tabs,
+html.ios #updateBanner{
+  background:
+    radial-gradient(130% 88% at 50% -32%, rgba(255,255,255,.44), rgba(255,255,255,.10) 44%, rgba(255,255,255,0) 70%) padding-box,
+    linear-gradient(155deg, rgba(255,255,255,.20), rgba(255,255,255,.065) 48%, rgba(255,255,255,.13)) padding-box;
+  border-color:rgba(255,255,255,.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 0 -12px 20px -16px rgba(0,0,0,.42),
+    0 16px 44px rgba(0,0,0,.34),
+    0 2px 6px rgba(0,0,0,.16);
+}
+html.ios .addbtn{
+  -webkit-backdrop-filter:blur(26px) saturate(1.9) brightness(1.06);
+  backdrop-filter:blur(26px) saturate(1.9) brightness(1.06);
+}
+/* 抽屉：半透明深色玻璃 + 顶部弧面高光（保留深色底，不显脏） */
+html.ios #sheet{
+  background:
+    radial-gradient(140% 56% at 50% -14%, rgba(255,255,255,.22), rgba(255,255,255,.045) 46%, rgba(255,255,255,0) 70%) padding-box,
+    linear-gradient(180deg,rgba(54,44,54,.46),rgba(24,19,24,.64)) padding-box;
+  border-color:rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(44px) saturate(1.9) brightness(1.05);
+  backdrop-filter:blur(44px) saturate(1.9) brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    0 -18px 60px rgba(0,0,0,.5);
+}
+/* 内容卡片（分组列表，内部可滚动，不用伪元素描边）：通透渐变 + 顶底内高光 */
+html.ios .group.glass{
+  background:
+    radial-gradient(120% 76% at 50% -22%, rgba(255,255,255,.28), rgba(255,255,255,.07) 48%, rgba(255,255,255,0) 74%) padding-box,
+    linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.06) 52%, rgba(255,255,255,.10)) padding-box;
+  border-color:rgba(255,255,255,.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.44),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    inset 0 -18px 26px -22px rgba(0,0,0,.48),
+    0 18px 48px rgba(0,0,0,.32);
+}
+/* 镜面液态边缘：1px 折射环，左上亮、右下回光，中段夹极淡冷/暖色散（iOS 26 玻璃的“镜头边”） */
+html.ios .iconbtn::before,
+html.ios .searchbar::before,
+html.ios .addbtn::before,
+html.ios .dock::before,
+html.ios .tabs::before,
+html.ios #updateBanner::before,
+html.ios #sheet::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;pointer-events:none;
+  background:linear-gradient(138deg,
+    rgba(255,255,255,.94) 0%,
+    rgba(210,235,255,.52) 11%,
+    rgba(255,255,255,.18) 26%,
+    rgba(255,255,255,.025) 47%,
+    rgba(255,255,255,.06) 63%,
+    rgba(255,212,240,.24) 81%,
+    rgba(255,255,255,.72) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+/* 玻璃内部的按钮/滑块同样做成小水滴：顶部受光、底部增厚 */
+html.ios .btn{
+  border-color:rgba(255,255,255,.20);
+  background:linear-gradient(158deg,rgba(255,255,255,.27),rgba(255,255,255,.10) 52%,rgba(255,255,255,.17));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -3px 8px -2px rgba(0,0,0,.20),0 3px 10px rgba(0,0,0,.16);
+}
+html.ios .btn.play{
+  background:linear-gradient(158deg,rgba(255,255,255,.36),rgba(255,255,255,.14) 52%,rgba(255,255,255,.23));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.66),inset 0 -5px 14px -3px rgba(0,0,0,.22),0 8px 24px rgba(0,0,0,.28);
+}
+html.ios .btn:active{background:linear-gradient(158deg,rgba(255,255,255,.38),rgba(255,255,255,.20))}
+html.ios .btn.play:active{background:linear-gradient(158deg,rgba(255,255,255,.44),rgba(255,255,255,.24))}
+html.ios .tabPill{
+  background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.16) 55%,rgba(255,255,255,.25));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.64),inset 0 -1px 0 rgba(255,255,255,.14),0 3px 10px rgba(0,0,0,.18);
+}
+/* 抽屉弹出时底层不关模糊：保留整页玻璃层次（手机端原本会临时关掉） */
+html.ios body.sheet-open #app .glass{
+  -webkit-backdrop-filter:blur(36px) saturate(2) brightness(1.06) contrast(1.02);
+  backdrop-filter:blur(36px) saturate(2) brightness(1.06) contrast(1.02);
+}
+/* 液态折射高光：手指按在玻璃控件上时，一团柔光跟着指尖走，外圈带极淡散射环（--lx/--ly/--lo 由 JS 更新） */
+html.ios .iconbtn,html.ios .searchbar,html.ios .addbtn{position:relative}
+html.ios .dock::after,html.ios .tabs::after,html.ios .iconbtn::after,html.ios .searchbar::after,html.ios .addbtn::after,html.ios #sheet::after,html.ios #updateBanner::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  opacity:var(--lo,0);transition:opacity .34s var(--ease);mix-blend-mode:screen;
+  background:
+    radial-gradient(150px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.38),rgba(255,255,255,.10) 42%,transparent 70%),
+    radial-gradient(240px circle at var(--lx,50%) var(--ly,50%),transparent 56%,rgba(255,255,255,.08) 68%,transparent 82%);
 }
 /* 按压反馈：按下 0.12s 内到位，松开仍走原来的弹簧回弹；避免按下去要等 0.4s 才看到缩放 */
 .iconbtn:active,.btn:active,.tab:active,.coverBox:active,.mini img:active,.qopt:active,.addbtn:active,.mrow:active{transition-duration:.12s}
@@ -424,36 +536,136 @@ function mainCoverSize(){
   return pickImgSize(w);
 }
 
-let tabIdx = 0, tabPillTimer = 0, currentPage = 'home';
+let tabIdx = 0, tabPillTimer = 0, currentPage = 'home', suppressTabClick = false;
+function tabTravel(){
+  const tabs = document.querySelector('.tabs'), pill = $('tabPill');
+  return Math.max(1, tabs.clientWidth - pill.offsetWidth - 14);
+}
+function setPill(tx, sx, sy){
+  const pill = $('tabPill');
+  pill.style.setProperty('--tpx', tx.toFixed(2));
+  pill.style.setProperty('--sx', (sx == null ? 1 : sx).toFixed(3));
+  pill.style.setProperty('--sy', (sy == null ? 1 : sy).toFixed(3));
+}
 function moveTabPill(name, animate){
   const pill = $('tabPill');
   const idx = name === 'home' ? 0 : name === 'mine' ? 1 : -1;
   clearTimeout(tabPillTimer);
   if(idx < 0){
     pill.style.opacity = '0';
-    pill.style.transform = `translateX(${tabIdx * 100}%) scaleX(.88)`;
+    setPill(tabIdx * tabTravel(), .88, 1.06);
     return;
   }
   pill.style.opacity = '1';
   const moved = idx !== tabIdx;
   tabIdx = idx;
-  if(!animate || !moved){ pill.style.transform = `translateX(${idx * 100}%) scaleX(1)`; return; }
-  // 液态滑块：先轻微拉长，再回弹到正常宽度
-  pill.style.transform = `translateX(${idx * 100}%) scaleX(1.08)`;
-  tabPillTimer = setTimeout(() => { pill.style.transform = `translateX(${idx * 100}%) scaleX(1)`; }, 150);
+  const base = idx * tabTravel();
+  if(!animate || !moved){ setPill(base, 1, 1); return; }
+  // 液态滑块：先朝目标方向微微拉长，再回弹成正常形状
+  setPill(base, 1.12, .92);
+  tabPillTimer = setTimeout(() => setPill(base, 1, 1), 150);
 }
 function showPage(name){
   if(name === currentPage && $('page-' + name)?.classList.contains('on')) return;
   const from = currentPage;
   currentPage = name;
-  for(const p of ['home','mine','list','search','settings']) $('page-'+p).classList.toggle('on', p===name);
+  const pages = ['home','mine','list','search','settings'];
+  for(const p of pages){ const el = $('page-' + p); if(el && el.getAnimations) el.getAnimations().forEach(a => a.cancel()); }
+  for(const p of pages) $('page-'+p).classList.toggle('on', p===name);
   $('tabHome').classList.toggle('on', name==='home');
   $('tabMine').classList.toggle('on', name==='mine');
   moveTabPill(name, true);
+  // 首页↔我的 之间切换：页面像液态玻璃一样带一点过冲地横向滑入（其它页面仍走原来的淡入缩放）
+  const tabPair = (from==='home' || from==='mine') && (name==='home' || name==='mine') && from !== name;
+  if(tabPair && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    const dir = name === 'mine' ? 1 : -1;
+    const outEl = $('page-'+from), inEl = $('page-'+name);
+    if(outEl) outEl.animate([
+      {opacity:1, transform:'translate3d(0,0,0) scale(1)'},
+      {opacity:0, transform:`translate3d(${-dir*28}px,0,0) scale(.955)`}
+    ],{duration:320, easing:'cubic-bezier(.32,.72,0,1)'});
+    if(inEl) inEl.animate([
+      {opacity:0, transform:`translate3d(${dir*38}px,0,0) scale(.948)`},
+      {opacity:1, transform:`translate3d(${-dir*5}px,0,0) scale(1.008)`, offset:.6},
+      {opacity:1, transform:'translate3d(0,0,0) scale(1)'}
+    ],{duration:560, easing:'cubic-bezier(.32,1.08,.32,1)'});
+  }
   if((name === 'home' || name === 'mine') && from !== name) haptic(6);
 }
-$('tabHome').onclick = () => showPage('home');
-$('tabMine').onclick = () => { showPage('mine'); loadPlaylists(); loadDaily().then(refreshDailyLabel); };
+function goTab(name){
+  showPage(name);
+  if(name === 'mine'){ loadPlaylists(); loadDaily().then(refreshDailyLabel); }
+}
+$('tabHome').onclick = () => { if(!suppressTabClick) goTab('home'); };
+$('tabMine').onclick = () => { if(!suppressTabClick) goTab('mine'); };
+// 底部 tabs 滑动切换：拖动时滑块像液滴一样跟手拉长，松手按位置/甩动速度吸附切换
+(function initTabSwipe(){
+  const tabs = document.querySelector('.tabs'), pill = $('tabPill');
+  if(!tabs || !pill) return;
+  let pid = null, dragging = false, startX = 0, startT = 0, startTx = 0, lastX = 0, lastT = 0, curTx = 0;
+  tabs.addEventListener('pointerdown', e => {
+    if(pid !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if(!(currentPage === 'home' || currentPage === 'mine')) return;
+    pid = e.pointerId;
+    dragging = false;
+    startX = lastX = e.clientX; startT = lastT = performance.now();
+    startTx = curTx = tabIdx * tabTravel();
+    try { tabs.setPointerCapture(pid); } catch {}
+  });
+  tabs.addEventListener('pointermove', e => {
+    if(e.pointerId !== pid) return;
+    const dx = e.clientX - startX;
+    if(!dragging){
+      if(Math.abs(dx) < 6) return;
+      dragging = true;
+      tabs.classList.add('dragging');
+      suppressTabClick = true;
+    }
+    const max = tabTravel();
+    // 跟页面滑动方向一致：左滑（dx<0）进度向「我的」走，右滑回「首页」；超出两端时像橡皮筋衰减
+    let p = tabIdx - dx / max;
+    if(p < 0) p *= .34; else if(p > 1) p = 1 + (p - 1) * .34;
+    const tx = p * max;
+    const now = performance.now();
+    const v = Math.abs(e.clientX - lastX) / Math.max(1, now - lastT);
+    lastX = e.clientX; lastT = now;
+    // 液滴形变：拖得越远、甩得越快，横向越长、纵向越扁
+    const stretch = Math.min(.16, .04 + Math.abs(dx) / max * .13 + Math.min(.06, v * .06));
+    curTx = tx;
+    setPill(tx, 1 + stretch, 1 - stretch * .42);
+    // 标签颜色跟着进度实时切换（过中线就算另一边），松手后 showPage 会正式落定
+    const over = (tabIdx - dx / max) > .5;
+    $('tabHome').classList.toggle('on', !over);
+    $('tabMine').classList.toggle('on', over);
+  });
+  const end = (e, cancelled) => {
+    if(e.pointerId !== pid) return;
+    const id = pid; pid = null;
+    try { tabs.releasePointerCapture(id); } catch {}
+    if(!dragging) return;
+    dragging = false;
+    tabs.classList.remove('dragging');
+    const max = tabTravel();
+    const v = (lastX - startX) / Math.max(1, performance.now() - startT);
+    let target = tabIdx;
+    if(!cancelled){
+      if(Math.abs(v) > .32) target = v < 0 ? 1 : 0;
+      else target = curTx > max / 2 ? 1 : 0;
+    }
+    target = Math.max(0, Math.min(1, target));
+    if(target !== tabIdx) goTab(target === 0 ? 'home' : 'mine'); // moveTabPill 接管液滴吸附动画
+    else {
+      // 没达到切换条件/被取消：液滴回弹归位，标签颜色还原
+      setPill(tabIdx * max, 1, 1);
+      $('tabHome').classList.toggle('on', tabIdx === 0);
+      $('tabMine').classList.toggle('on', tabIdx === 1);
+    }
+    setTimeout(() => { suppressTabClick = false; }, 380);
+  };
+  tabs.addEventListener('pointerup', e => end(e, false));
+  tabs.addEventListener('pointercancel', e => end(e, true));
+  window.addEventListener('resize', () => { if(pid === null && !dragging && (currentPage === 'home' || currentPage === 'mine')) setPill(tabIdx * tabTravel(), 1, 1); });
+})();
 async function keepAlive(){
   const cookie = localStorage.getItem('mt-cookie');
   const last = +(localStorage.getItem('mt-cookie-refresh') || 0);
@@ -488,6 +700,42 @@ async function openExternal(url){
 // 平台识别：Android / iOS / Windows（iOS 侧载版单独版本线 ios-v*，不混用 Windows 更新）
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const PLATFORM = /Android/i.test(navigator.userAgent) ? 'android' : IS_IOS ? 'ios' : 'windows';
+// iOS 液态玻璃：手指按在玻璃控件上出现跟随指尖的柔光（只写 CSS 变量，rAF 合帧）
+if(IS_IOS){
+  const GLASS_TOUCH = '.dock,.tabs,.iconbtn,.searchbar,.addbtn,#sheet,#updateBanner';
+  let gEl = null, gRaf = 0, gX = 0, gY = 0;
+  const gPaint = () => {
+    gRaf = 0;
+    if(!gEl) return;
+    gEl.style.setProperty('--lx', gX + 'px');
+    gEl.style.setProperty('--ly', gY + 'px');
+  };
+  const gDrop = el => { if(el) el.style.setProperty('--lo', '0'); };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest ? e.target.closest(GLASS_TOUCH) : null;
+    if(!el) return;
+    if(gEl && gEl !== el) gDrop(gEl);
+    gEl = el;
+    const r = el.getBoundingClientRect();
+    gX = e.clientX - r.left; gY = e.clientY - r.top;
+    el.style.setProperty('--lx', gX + 'px');
+    el.style.setProperty('--ly', gY + 'px');
+    el.style.setProperty('--lo', '1');
+  }, {passive:true});
+  document.addEventListener('pointermove', e => {
+    if(!gEl) return;
+    const r = gEl.getBoundingClientRect();
+    gX = Math.max(0, Math.min(r.width, e.clientX - r.left));
+    gY = Math.max(0, Math.min(r.height, e.clientY - r.top));
+    if(!gRaf) gRaf = requestAnimationFrame(gPaint);
+  }, {passive:true});
+  const gEnd = () => {
+    if(gRaf){ cancelAnimationFrame(gRaf); gRaf = 0; }
+    if(gEl){ gDrop(gEl); gEl = null; }
+  };
+  document.addEventListener('pointerup', gEnd, {passive:true});
+  document.addEventListener('pointercancel', gEnd, {passive:true});
+}
 async function fetchLatestRelease(allowGithub){
   const plat = PLATFORM;
   try {
@@ -657,9 +905,10 @@ $('searchBtn').onclick = () => { showPage('search'); loadHot(); setTimeout(()=>$
 $('searchCancel').onclick = () => showPage('home');
 $('listBack').onclick = () => showPage('mine');
 
-// 背景：用 canvas 把封面预模糊成一张 64px 小图，之后只做普通拉伸，不在全屏上实时跑 blur(48px)
+// 背景：用 canvas 把封面预模糊成一张 320px 小图，之后只做普通拉伸，不在全屏上实时跑 blur
+// 之前是 64px + blur 3.5px（相对模糊 ~5.5%），封面只剩色块；现在 320px + blur 12px（~3.7%），保留封面光晕/轮廓
 const bgEl = $('bg');
-const bgCanvas = document.createElement('canvas'); bgCanvas.width = bgCanvas.height = 64;
+const bgCanvas = document.createElement('canvas'); bgCanvas.width = bgCanvas.height = 320;
 let bgSeq = 0, lastBgCover = '';
 function setBg(cover){
   const seq = ++bgSeq;
@@ -672,14 +921,14 @@ function setBg(cover){
     if(seq !== bgSeq) return;
     lastBgCover = cover;
     try{
-      const S = 64, PAD = 12;
+      const S = 320, PAD = 20;
       const ctx = bgCanvas.getContext('2d');
       const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
       const k = Math.max((S + PAD * 2) / iw, (S + PAD * 2) / ih);
       ctx.clearRect(0, 0, S, S);
-      ctx.filter = 'blur(3.5px) saturate(1.4) brightness(.8)';
+      ctx.filter = 'blur(12px) saturate(1.28) brightness(.74)';
       ctx.drawImage(img, (S - iw * k) / 2, (S - ih * k) / 2, iw * k, ih * k);
-      bgEl.style.backgroundImage = `url("${bgCanvas.toDataURL('image/jpeg', .86)}")`;
+      bgEl.style.backgroundImage = `url("${bgCanvas.toDataURL('image/jpeg', .9)}")`;
     }catch{
       // 兜底也不上全屏 CSS blur：直接拉伸 160 小图，观感接近且不耗 GPU
       bgEl.style.backgroundImage = `url("${imgUrl(cover, 160)}")`;
