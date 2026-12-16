@@ -31,5 +31,19 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/login/key",
+      "destination": "/api/login?action=key"
+    },
+    {
+      "source": "/api/login/check",
+      "destination": "/api/login?action=check"
+    },
+    {
+      "source": "/api/login/refresh",
+      "destination": "/api/login?action=refresh"
+    }
   ]
 }

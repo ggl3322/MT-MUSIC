@@ -68,3 +68,4 @@
 - 推代码只触发打包验证（产物在 Actions），不自动发版。正式发版手动触发对应 workflow，填 version 并勾选 release；构建时把该平台版本号写入 APP_VERSION。
 - 更新检查按平台：前端请求 /api/update?platform=android|windows，服务端只返回该平台标签的最新版（兼容旧 v* 标签）。
 - 共用界面/接口改动只发一个平台时，另一平台要等其下次发版才带上，交接时注明。
+- Vercel Hobby 上限 12 个 Serverless Function：api/ 每多一个 .js 就是一个函数，新增前先数；超了就合并接口 + vercel.json rewrites 保持对外路径不变（2026-12-16 因 13 个函数部署连续失败，login 三接口已合并为 api/login.js）。
