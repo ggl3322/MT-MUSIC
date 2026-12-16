@@ -1,0 +1,109 @@
+name: Build iOS App
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "ios 版本号（留空用 package.json）"
+        required: false
+        type: string
+      release:
+        description: "发布未签名 ipa 到 Releases（ios-v版本号标签）"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-ios.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install CocoaPods and XcodeGen
+        run: |
+          brew install cocoapods xcodegen
+          xcodebuild -version
+      - name: Restore app icon
+        run: base64 -d src-tauri/icon.png.b64 > src-tauri/icon.png
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli@^2
+      - name: Stamp platform version
+        run: |
+          VERSION="${{ inputs.version }}"
+          [ -z "$VERSION" ] && VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          node - "$VERSION" <<'NODE'
+          const fs = require('fs');
+          const v = process.argv[2];
+          let h = fs.readFileSync('public/index.html', 'utf8');
+          h = h.replace(/const APP_VERSION = '[^']*'/, "const APP_VERSION = '" + v + "'");
+          fs.writeFileSync('public/index.html', h);
+          const p = 'src-tauri/tauri.conf.json';
+          const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+          c.version = v;
+          fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          console.log('stamped version', v);
+          NODE
+      - name: Init iOS project
+        run: |
+          tauri ios init --ci
+          tauri icon src-tauri/icon.png --ios-color '#141014'
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          if tauri ios build --help | grep -q -- '--no-sign'; then
+            tauri ios build --no-sign --target aarch64
+          else
+            PROJ=$(find src-tauri/gen/apple -maxdepth 1 -name '*.xcodeproj' | head -1)
+            echo "project: $PROJ"
+            SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c 'import sys,json; print(json.load(sys.stdin)["project"]["schemes"][0])')
+            echo "scheme: $SCHEME"
+            xcodebuild archive \
+              -project "$PROJ" -scheme "$SCHEME" -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' \
+              -archivePath "$PWD/src-tauri/gen/apple/build/MTMusic.xcarchive" \
+              CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS=""
+          fi
+      - name: Package IPA
+        run: |
+          IPA=$(find src-tauri/gen/apple -name '*.ipa' | head -1)
+          echo "ipa: $IPA"
+          if [ -z "$IPA" ]; then
+            APP=$(find src-tauri/gen/apple -name '*.app' -path '*Applications*' | head -1)
+            echo "app: $APP"
+            rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+            zip -qry "MT-Music-$VERSION-unsigned.ipa" Payload
+          else
+            cp "$IPA" "MT-Music-$VERSION-unsigned.ipa"
+          fi
+          ls -lh "MT-Music-$VERSION-unsigned.ipa"
+          unzip -l "MT-Music-$VERSION-unsigned.ipa" | head -20
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MT-Music-iOS
+          path: MT-Music-*-unsigned.ipa
+          if-no-files-found: error
+      - name: Publish release
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="MT Music iOS v$VERSION 未签名 ipa，需用 Sideloadly / AltStore / LiveContainer 等工具侧载安装（免费 Apple ID 签名 7 天有效）。"
+          if gh release view "ios-v$VERSION" >/dev/null 2>&1; then
+            gh release upload "ios-v$VERSION" "MT-Music-$VERSION-unsigned.ipa" --clobber
+          else
+            gh release create "ios-v$VERSION" "MT-Music-$VERSION-unsigned.ipa" --title "MT Music iOS v$VERSION" --notes "$NOTES"
+          fi
