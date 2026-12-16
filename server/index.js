@@ -40,20 +40,35 @@ async function dailyFor(c, force = false) {
 let hotCache = { at: 0, data: null };
 let hotInflight = null;
 // 更新检查代理：App/本地页只问本站，由服务端访问 GitHub Releases（国内不必直连 api.github.com）
-let updateCache = { at: 0, data: null };
-async function latestRelease() {
-  if (updateCache.data && Date.now() - updateCache.at < 120 * 1000) return updateCache.data;
-  const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest', {
+// 三端版本线分开：?platform=android 只看 android-v*，?platform=windows 只看 windows-v*，?platform=ios 只看 ios-v*，兼容旧统一标签 v*
+const updateCache = new Map();
+function normalizePlatform(p) {
+  p = String(p || '').toLowerCase();
+  return p === 'android' || p === 'windows' || p === 'ios' ? p : '';
+}
+async function latestRelease(platform) {
+  platform = normalizePlatform(platform);
+  const hit = updateCache.get(platform);
+  if (hit && Date.now() - hit.at < 120 * 1000) return hit.data;
+  const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases?per_page=20', {
     headers: { 'User-Agent': 'MT-Music-Update-Check', 'Accept': 'application/vnd.github+json' },
     signal: AbortSignal.timeout(6000),
   });
   if (!r.ok) throw new Error('github ' + r.status);
-  const d = await r.json();
-  const data = {
-    tag: d.tag_name || '',
-    assets: (d.assets || []).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })),
-  };
-  updateCache = { at: Date.now(), data };
+  const list = await r.json();
+  const prefix = platform === 'android' ? 'android-v' : platform === 'windows' ? 'windows-v' : platform === 'ios' ? 'ios-v' : '';
+  const ext = platform === 'android' ? '.apk' : platform === 'windows' ? '.exe' : platform === 'ios' ? '.ipa' : '';
+  const pick = (Array.isArray(list) ? list : []).find(rel => {
+    const tag = rel.tag_name || '';
+    const hasAsset = !ext || (rel.assets || []).some(a => String(a.name || '').endsWith(ext));
+    if (!hasAsset) return false;
+    return prefix ? (tag.startsWith(prefix) || /^v\d/.test(tag)) : true;
+  });
+  const data = pick ? {
+    tag: (pick.tag_name || '').replace(/^(android-|windows-|ios-)?v/, ''),
+    assets: (pick.assets || []).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })),
+  } : { tag: '', assets: [] };
+  updateCache.set(platform, { at: Date.now(), data });
   return data;
 }
 function refreshHot() {
@@ -96,8 +111,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/hot') return sendJson(res, { hot: await hotWithCovers(url.searchParams.has('refresh')) });
     if (url.pathname === '/api/update') {
-      try { return sendJson(res, await latestRelease()); }
-      catch { return sendJson(res, updateCache.data ?? { tag: '', assets: [] }); }
+      const plat = url.searchParams.get('platform') || '';
+      try { return sendJson(res, await latestRelease(plat)); }
+      catch { return sendJson(res, updateCache.get(normalizePlatform(plat))?.data ?? { tag: '', assets: [] }); }
     }
     if (url.pathname === '/api/song/url') {
       const id = url.searchParams.get('id');

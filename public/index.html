@@ -485,9 +485,12 @@ async function openExternal(url){
   try { window.open(url, '_blank', 'noopener,noreferrer'); return true; } catch {}
   return false;
 }
+// 平台识别：Android / iOS / Windows（iOS 侧载版单独版本线 ios-v*，不混用 Windows 更新）
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const PLATFORM = /Android/i.test(navigator.userAgent) ? 'android' : IS_IOS ? 'ios' : 'windows';
 async function fetchLatestRelease(allowGithub){
+  const plat = PLATFORM;
   try {
-    const plat = /Android/i.test(navigator.userAgent) ? 'android' : 'windows';
     const r = await api('/api/update?platform=' + plat, {timeout: 6000});
     if(r.ok){
       const d = await r.json();
@@ -495,15 +498,23 @@ async function fetchLatestRelease(allowGithub){
     }
   } catch {}
   // 只有手动点「检查更新」时才直连 GitHub；自动检查不兜底，避免启动时被 8s 超时拖住
+  // exe/apk 版本线分开后不能只看 releases/latest，要按平台标签/安装包筛选（兼容旧 v*）
   if(!allowGithub) return null;
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases/latest', { signal: ctl.signal, cache: 'no-store' });
+    const r = await fetch('https://api.github.com/repos/ggl3322/MT-MUSIC/releases?per_page=20', { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(timer);
     if(!r.ok) return null;
-    const d = await r.json();
-    return { tag: String(d.tag_name || '').replace(/^(android-|windows-)?v/, ''), assets: (d.assets||[]).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })) };
+    const list = await r.json();
+    const prefix = plat === 'android' ? 'android-v' : plat === 'ios' ? 'ios-v' : 'windows-v';
+    const ext = plat === 'android' ? '.apk' : plat === 'ios' ? '.ipa' : '.exe';
+    const rel = (Array.isArray(list) ? list : []).find(x => {
+      const t = String(x.tag_name || '');
+      return (t.startsWith(prefix) || /^v\d/.test(t)) && (x.assets || []).some(a => String(a.name || '').endsWith(ext));
+    });
+    if(!rel) return null;
+    return { tag: String(rel.tag_name || '').replace(/^(android-|windows-|ios-)?v/, ''), assets: (rel.assets||[]).map(a => ({ name: a.name, size: a.size, digest: a.digest || '', url: a.browser_download_url })) };
   } catch { return null; }
 }
 function isNewerVersion(tag, cur){
@@ -536,7 +547,7 @@ function openUpdateSheet(){
   sheetMode = 'update';
   sheetOpen = true;
   $('sheetTitle').textContent = '更新到 v' + u.tag;
-  $('sheetSong').textContent = (u.size ? '约 ' + (u.size / 1048576).toFixed(1) + ' MB · ' : '') + '将打开系统浏览器下载，完成后点安装包覆盖安装；打不开就回来换一条线路';
+  $('sheetSong').textContent = (u.size ? '约 ' + (u.size / 1048576).toFixed(1) + ' MB · ' : '') + (IS_IOS ? '将打开系统浏览器下载 ipa，下载后用侧载工具（Sideloadly / AltStore）安装；打不开就回来换一条线路' : '将打开系统浏览器下载，完成后点安装包覆盖安装；打不开就回来换一条线路');
   $('sheet').classList.add('update-mode');
   document.body.classList.add('sheet-open');
   $('sheetMask').classList.add('on'); $('sheet').classList.add('on');
@@ -557,9 +568,9 @@ function openUpdateSheet(){
 async function checkUpdate(manual){
   const d = await fetchLatestRelease(!!manual);
   if(!d){ if(manual) toast('检查更新失败，稍后再试'); return; }
-  const tag = String(d.tag || '').replace(/^(android-|windows-)?v/, '');
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const asset = (d.assets || []).find(a => isAndroid ? a.name.endsWith('.apk') : a.name.endsWith('.exe'));
+  const tag = String(d.tag || '').replace(/^(android-|windows-|ios-)?v/, '');
+  const ext = PLATFORM === 'android' ? '.apk' : PLATFORM === 'ios' ? '.ipa' : '.exe';
+  const asset = (d.assets || []).find(a => a.name.endsWith(ext));
   if(tag && asset && isNewerVersion(tag, APP_VERSION)){
     latestUpdate = { tag, url: asset.url, name: asset.name, size: asset.size || 0, digest: asset.digest || '' };
     $('ubTitle').textContent = '发现新版本 v' + tag;

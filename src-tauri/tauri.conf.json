@@ -36,6 +36,9 @@
     ],
     "windows": {
       "nsis": { "installMode": "currentUser" }
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.4"
     }
   }
 }

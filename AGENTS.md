@@ -69,3 +69,10 @@
 - 更新检查按平台：前端请求 /api/update?platform=android|windows，服务端只返回该平台标签的最新版（兼容旧 v* 标签）。
 - 共用界面/接口改动只发一个平台时，另一平台要等其下次发版才带上，交接时注明。
 - Vercel Hobby 上限 12 个 Serverless Function：api/ 每多一个 .js 就是一个函数，新增前先数；超了就合并接口 + vercel.json rewrites 保持对外路径不变（2026-12-16 因 13 个函数部署连续失败，login 三接口已合并为 api/login.js）。
+
+## iOS 端（未签名 IPA 侧载，2026-12-16）
+- 无 Apple 开发者账号路线：GitHub Actions `Build iOS App`（`.github/workflows/build-ios.yml`，macos-15 runner）跑 `tauri ios build --no-sign`，产物是未签名 `MT-Music-<版本>-unsigned.ipa`（Actions artifact），不签名、不上架 App Store。
+- 用户安装：用 Sideloadly / AltStore 等工具侧载，用自己的 Apple ID 签名（免费 ID 7 天有效，到期重签；TrollStore 设备可直接装）。首次安装需信任描述文件。
+- 版本线独立：iOS 标签 `ios-v<版本号>`，更新检查 `/api/update?platform=ios` 只看 `ios-v*`；前端按 UA 识别 iOS，不再误判成 Windows。
+- iOS 配置：`src-tauri/tauri.conf.json` 的 `bundle.iOS.minimumSystemVersion`（15.4，页面大量用 dvh）；`src-tauri/Info.ios.plist` 声明 `UIBackgroundModes: audio` 以支持后台/锁屏播放（真机需验证，如被挂起再补 AVAudioSession 原生配置）。
+- 正式出包：手动触发 workflow，填 `version`（由作者决定）；勾选 `release` 才会创建 `ios-v版本号` Release 并挂 ipa；仅推代码时只验证打包，不发版。
